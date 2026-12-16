@@ -399,7 +399,7 @@ function show(name){
  window.scrollTo({top:0,behavior:'smooth'})
 }
 document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.view)));
-document.getElementById('backBtn').addEventListener('click',()=>show(riftBack));
+document.getElementById('backBtn')?.addEventListener('click',()=>show(riftBack));
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 let toastTimer;
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>{t.style.display='none'},3200)}
@@ -425,7 +425,7 @@ function renderExplore(){
  const forYouHint=exploreMode==='foryou'&&!Object.keys(getAnswers()).length?'<div class="notice" style="grid-column:1/-1">Your feed will get more personal as you answer Rifts. For now, community activity helps shape these picks.</div>':'';
  list.innerHTML=status+forYouHint+(sorted.map(r=>cardMarkup(r,false)).join('')||'<div class="empty">No Rifts yet. Create the first one.</div>');
 }
-function renderMine(){const all=getMine();document.getElementById('myRifts').innerHTML=all.length?all.map(r=>cardMarkup(r,true)).join(''):'<div class="empty">You have not created a RIFT yet.<br><button class="primary" style="margin-top:15px" onclick="show(\'create\')">Create your first RIFT</button></div>'}
+function renderMine(){const root=document.getElementById('myRifts');if(!root)return;const all=getMine();root.innerHTML=all.length?all.map(r=>cardMarkup(r,true)).join(''):'<div class="empty">You have not created a RIFT yet.<br><button class="primary" style="margin-top:15px" onclick="show(\'create\')">Create your first RIFT</button></div>'}
 function deleteRift(id){
  if(!confirm('Delete this Rift from this browser?'))return;
  setMine(getMine().filter(r=>r.id!==String(id)));
@@ -464,7 +464,7 @@ function wirePlay(root,r,live,saved){
   if(saved){const i=r.options.indexOf(saved);if(i>-1)root.querySelectorAll('.opt')[i]?.classList.add('sel')}
  }
  if(!live){
-  root.querySelector('.play-submit').addEventListener('click',async()=>{
+  root.querySelector('.play-submit')?.addEventListener('click',async()=>{
    const answer=r.format==='text'?root.querySelector('.play-text').value.trim():selected;
    if(!answer){out.textContent=r.format==='text'?'Write an answer before posting.':'Choose an option before posting.';out.style.display='block';return}
    const btn=root.querySelector('.play-submit');btn.disabled=true;btn.textContent='Posting…';
@@ -518,7 +518,7 @@ function addRule(k,r){
  row.innerHTML='<input class="field rk" maxlength="80" placeholder="Keyword(s), e.g. Japan"><input class="field rr" maxlength="200" placeholder="Reaction, e.g. You found your next adventure!"><button type="button" class="xbtn" aria-label="Remove this reaction">✕</button>';
  row.querySelector('.rk').value=k||'';row.querySelector('.rr').value=r||'';
  row.addEventListener('input',updatePreview);
- row.querySelector('.xbtn').addEventListener('click',()=>{
+ row.querySelector('.xbtn')?.addEventListener('click',()=>{
   if(box.children.length>1)row.remove();
   else{row.querySelector('.rk').value='';row.querySelector('.rr').value=''}
   updatePreview();
@@ -731,7 +731,7 @@ async function submitDaily(){
  btn.disabled=false;btn.textContent='Post my Unravel ↗';if(error){box.textContent='Could not post: '+error.message;box.style.display='block';return}
  box.textContent='Your Daily RIFT Unravel is posted and saved to your profile.';box.style.display='block';await loadDailyUnravels(activeDailyRift.question_date);await viewRiftProfile(currentRiftUser.id,'myProfile');
 }
-document.getElementById('dailyAnswer').addEventListener('input',e=>document.getElementById('dailyCharCount').textContent=e.target.value.length+' / 2000');
+document.getElementById('dailyAnswer')?.addEventListener('input',e=>{const count=document.getElementById('dailyCharCount');if(count)count.textContent=e.target.value.length+' / 2000'});
 
 
 /* ============ Start ============ */
