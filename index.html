@@ -243,7 +243,7 @@ const SUPABASE_URL = 'https://ljwmryydalqkicletump.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_qbmfOFLnfHnFJzZjTCMOcQ_-JifiX6h';
 const supabaseConfigured = Boolean(SUPABASE_URL.trim() && SUPABASE_PUBLISHABLE_KEY.trim());
 const supabaseClient = supabaseConfigured && window.supabase
-  ? window.supabase.createClient(SUPABASE_URL.trim(), SUPABASE_PUBLISHABLE_KEY.trim(), { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'implicit' } })
+  ? window.supabase.createClient(SUPABASE_URL.trim(), SUPABASE_PUBLISHABLE_KEY.trim(), { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce' } })
   : null;
 let sharedRifts = [];
 let sharedLoadError = false;
@@ -568,21 +568,19 @@ async function publishRift(){
  if(publishButton){publishButton.disabled=true;publishButton.textContent='Publishing…'}
  let result={ok:false,reason:'not-configured'};
  if(supabaseClient)result=await publishSharedRift(rift);
- // Reset the form after the local save, regardless of network outcome.
- ['qTitle','riftContext','fallback','opt0','opt1','opt2','opt3'].forEach(i=>document.getElementById(i).value='');document.getElementById('riftTopic').value='Random';
- document.getElementById('rulesBox').innerHTML='';addRule('','');
- previewSaved='';updatePreview();
  if(publishButton){publishButton.disabled=false;publishButton.textContent='Post this RIFT ↗'}
  if(result.ok){
-  // Replace the temporary local ID with the database ID so cards do not duplicate.
-  
   toast('RIFT published to the shared Explore feed!');
- }else if(result.reason==='not-configured'){
-  toast('Supabase is not connected, so this Rift was not published.');
+  ['qTitle','riftContext','fallback','opt0','opt1','opt2','opt3'].forEach(i=>document.getElementById(i).value='');document.getElementById('riftTopic').value='Random';
+  document.getElementById('rulesBox').innerHTML='';addRule('','');
+  previewSaved='';updatePreview();
+  show('profile');
  }else{
-  toast('Publishing failed: '+(result.error?.message||'check your Supabase policies.'));
+  // Preserve the draft on any failure; keep a local recovery copy too.
+  const existing=getMine().filter(x=>x.id!==rift.id);existing.unshift(rift);setMine(existing);
+  toast(result.reason==='not-configured'?'RIFT is saved on this device, but Supabase is not connected.':'Publishing failed. Your RIFT draft has been saved on this device: '+(result.error?.message||'please try again.'));
+  renderMine();
  }
- show('profile');
 }
 
 
@@ -667,7 +665,7 @@ async function saveRiftProfile(){
  }
  const {data,error}=await supabaseClient.from('profiles').upsert({id:currentRiftUser.id,username,display_name:display_name||username,bio,avatar_url},{onConflict:'id'}).select('id,username,display_name,bio,avatar_url').single();
  if(error){if(error.code==='23505')return toast('That username is already taken.');return toast('Could not save profile: '+error.message)}
- const {error:privateError}=await supabaseClient.from('profile_private').upsert({user_id:currentRiftUser.id,gender},{onConflict:'user_id'});
+ const {error:privateError}=await supabaseClient.from('profile_private').upsert({user_id:currentRiftUser.id,gender:gender||null},{onConflict:'user_id'});
  if(privateError)return toast('Public profile saved, but private gender could not be saved: '+privateError.message);
  currentRiftProfile=data;toast('RIFT profile saved.');await refreshRiftUser();show('home');
 }
@@ -835,10 +833,13 @@ function closeConversation(){activeConversationId=null;document.getElementById('
 async function loadConversationMessages(){
  const box=document.getElementById('conversationMessages');if(!activeConversationId||!currentRiftUser||!box)return;
  box.innerHTML='<div class="empty">Loading conversation…</div>';
- const {data,error}=await supabaseClient.from('direct_messages').select('id,sender_id,body,created_at').eq('request_id',activeConversationId).order('created_at',{ascending:true}).limit(200);
- if(error){box.innerHTML='<div class="empty">Could not load messages. The conversation may be blocked.</div>';return}
- if(!data?.length){box.innerHTML='<div class="empty">This is the start of your conversation.</div>';return}
- box.innerHTML=data.map(m=>'<div class="message-bubble '+(m.sender_id===currentRiftUser.id?'mine':'')+'">'+escapeHtml(m.body)+'<small>'+new Date(m.created_at).toLocaleString()+'</small></div>').join('');
+ const [{data:request,error:requestError},{data,error}]=await Promise.all([
+  supabaseClient.from('message_requests').select('sender_id,initial_message,created_at,status').eq('id',activeConversationId).maybeSingle(),
+  supabaseClient.from('direct_messages').select('id,sender_id,body,created_at').eq('request_id',activeConversationId).order('created_at',{ascending:true}).limit(200)
+ ]);
+ if(error||requestError||!request||request.status!=='accepted'){box.innerHTML='<div class="empty">Could not load messages. The conversation may be unavailable or blocked.</div>';return}
+ const intro='<div class="message-bubble '+(request.sender_id===currentRiftUser.id?'mine':'')+'">'+escapeHtml(request.initial_message)+'<small>Original message request · '+new Date(request.created_at).toLocaleString()+'</small></div>';
+ box.innerHTML=intro+(data||[]).map(m=>'<div class="message-bubble '+(m.sender_id===currentRiftUser.id?'mine':'')+'">'+escapeHtml(m.body)+'<small>'+new Date(m.created_at).toLocaleString()+'</small></div>').join('');
  box.scrollTop=box.scrollHeight;
 }
 async function sendDirectMessage(){
@@ -883,8 +884,8 @@ async function submitRiftReport(){
 }
 async function searchRiftUsers(){
  if(!supabaseClient)return toast('People search is unavailable.');
- const term=document.getElementById('userSearch').value.trim().toLowerCase().replace(/^@/,'');
- const out=document.getElementById('userResults');if(term.length<2){out.innerHTML='<div class="empty">Enter at least 2 characters.</div>';return}
+ const term=document.getElementById('userSearch').value.trim().toLowerCase().replace(/^@/,'').replace(/[^a-z0-9_]/g,'');
+ const out=document.getElementById('userResults');if(term.length<2){out.innerHTML='<div class="empty">Enter at least 2 letters, numbers or underscores.</div>';return}
  out.innerHTML='<div class="empty">Searching…</div>';
  const {data,error}=await supabaseClient.from('profiles').select('id,username,display_name,avatar_url').ilike('username','%'+term+'%').limit(20);
  if(error){out.textContent='Search failed: '+error.message;return}
