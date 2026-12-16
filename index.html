@@ -1079,11 +1079,21 @@ async function forwardDirectMessage(messageId){
  const choices=[...new Map((chats||[]).map(c=>[c.sender_id===currentRiftUser.id?c.recipient_id:c.sender_id,{c,other:c.sender_id===currentRiftUser.id?c.recipient_id:c.sender_id}])).values()];
  if(!choices.length)return toast('You need another accepted chat to forward this to.');
  const ids=choices.map(x=>x.other),{data:users}=await supabaseClient.from('profiles').select('id,username').in('id',ids),names=Object.fromEntries((users||[]).map(u=>[u.id,u.username]));
- const answer=prompt('Forward to which chat?\n'+choices.map((x,i)=>(i+1)+'. @'+(names[x.other]||'RIFT user')).join('\n')+'\nEnter a number:');
- if(answer===null)return;const n=Number(answer)-1;if(!Number.isInteger(n)||!choices[n])return toast('That chat number is not valid.');
- const {error:sendError}=await supabaseClient.from('direct_messages').insert({request_id:choices[n].c.id,sender_id:currentRiftUser.id,body:'↗ Forwarded message\n'+message.body});
- if(sendError){riftSocialError(sendError,'Could not forward message');return}toast('Message forwarded.');
- if(activeConversationId===choices[n].c.id)await loadConversationMessages();
+ const overlay=document.createElement('div');overlay.className='rift-forward-overlay';overlay.id='riftForwardOverlay';
+ const card=document.createElement('div');card.className='rift-forward-card';card.setAttribute('role','dialog');card.setAttribute('aria-modal','true');
+ const title=document.createElement('div');title.className='rift-forward-title';title.textContent='Forward message';
+ const sub=document.createElement('p');sub.className='rift-forward-sub';sub.textContent='Choose a chat to send this message to.';card.append(title,sub);
+ choices.forEach(x=>{const btn=document.createElement('button');btn.type='button';btn.className='rift-forward-choice';const name=document.createElement('span');name.textContent='@'+(names[x.other]||'RIFT user');const arrow=document.createElement('span');arrow.textContent='➜';btn.append(name,arrow);btn.addEventListener('click',()=>sendForwardedMessage(x.c.id,messageId));card.appendChild(btn)});
+ const cancel=document.createElement('button');cancel.type='button';cancel.className='rift-forward-cancel';cancel.textContent='Cancel';cancel.addEventListener('click',()=>overlay.remove());card.appendChild(cancel);
+ overlay.appendChild(card);overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.remove()});document.body.appendChild(overlay);
+}
+async function sendForwardedMessage(requestId,messageId){
+ const overlay=document.getElementById('riftForwardOverlay');if(!overlay)return;
+ const {data:message,error}=await supabaseClient.from('direct_messages').select('body').eq('id',messageId).maybeSingle();
+ if(error||!message){toast('Could not load that message.');return}
+ const {error:sendError}=await supabaseClient.from('direct_messages').insert({request_id:requestId,sender_id:currentRiftUser.id,body:'↗ Forwarded message\\n'+message.body});
+ if(sendError){riftSocialError(sendError,'Could not forward message');return}
+ overlay.remove();toast('Message forwarded.');if(activeConversationId===requestId)await loadConversationMessages();
 }
 async function sendDirectMessage(){
  if(!activeConversationId||!currentRiftUser)return;
