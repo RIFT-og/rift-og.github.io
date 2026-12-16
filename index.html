@@ -7,6 +7,17 @@
 <style>
 :root{--bg:#09090d;--panel:#12111a;--panel2:#191724;--line:#302b3c;--text:#f6f2fc;--muted:#a6a0b2;--accent:#b18cff;--accent2:#f08acb;--mint:#8ce6cf}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 12% 0%,#4e2a7c33,transparent 32%),radial-gradient(ellipse at 90% 20%,#9b377022,transparent 30%),var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,sans-serif}button,input,textarea,select{font:inherit}button{cursor:pointer}.shell{max-width:1160px;width:calc(100% - 36px);margin:auto}header{height:76px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff15;position:sticky;top:0;background:#09090deF;backdrop-filter:blur(14px);z-index:5}.brand{font-weight:950;font-size:23px;letter-spacing:.16em;display:flex;align-items:center;gap:12px}.symbol{width:25px;height:25px;border:2px solid var(--accent);border-radius:6px;transform:rotate(45deg);box-shadow:0 0 18px #b18cff66}.nav{display:flex;gap:8px}.nav button,.ghost{background:transparent;border:1px solid transparent;color:#c5bfd0;padding:9px 13px;border-radius:999px}.nav button.active,.nav button:hover,.ghost:hover{background:#211b2d;border-color:#55416c;color:white}.primary{border:0;border-radius:999px;background:linear-gradient(110deg,#a77cf1,#754dc0);color:white;padding:11px 17px;font-weight:750;box-shadow:0 7px 24px #8b5cf633}.primary:hover{filter:brightness(1.12)}main{padding:36px 0 70px}.view{display:none}.view.active{display:block}.eyebrow{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:#c7a9fa}.hero{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:center;padding:55px 0 65px}.hero h1{font-size:clamp(48px,7vw,78px);line-height:.98;letter-spacing:-.065em;margin:17px 0}.gradient{background:linear-gradient(100deg,#cbb7ff,#f09bd3 70%,#ffc39d);background-clip:text;color:transparent}.lead{max-width:490px;color:var(--muted);line-height:1.8}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.preview{padding:26px;border:1px solid #665080;border-radius:22px;background:linear-gradient(145deg,#251b35,#111019);box-shadow:0 25px 80px #0008;transform:rotate(2deg)}.preview small{color:#c7a9fa;letter-spacing:.14em}.preview h2{font-size:27px;line-height:1.15}.option{border:1px solid #51465f;padding:11px 13px;border-radius:10px;margin:8px 0;color:#d8d1e3;background:#ffffff05}.section-title{display:flex;justify-content:space-between;align-items:end;margin:22px 0 16px;gap:15px}.section-title h2{margin:5px 0;font-size:29px;letter-spacing:-.04em}.muted{color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.card{border:1px solid var(--line);background:linear-gradient(150deg,#191722,#111018);border-radius:17px;padding:18px}.card h3{margin:8px 0}.card p{color:var(--muted);font-size:13px}.tag{font-size:10px;color:#c9afff;border:1px solid #59476f;border-radius:99px;padding:4px 8px;display:inline-block}.dailybox{display:grid;grid-template-columns:1fr 1fr;gap:20px;padding:25px;border:1px solid #55416b;border-radius:20px;background:radial-gradient(ellipse at 90% 0%,#8c5edb2b,transparent 55%),#15121d}.question{font-size:23px;font-weight:800;line-height:1.25;margin:12px 0}.field{width:100%;background:#0e0d14;color:white;border:1px solid #40394d;border-radius:11px;padding:12px;outline:none}.field:focus{border-color:var(--accent)}textarea.field{min-height:90px;resize:vertical}label{display:block;color:#c9c3d2;font-size:12px;margin:13px 0 6px}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.creator-layout{display:grid;grid-template-columns:1fr .9fr;gap:20px}.preview-live{position:sticky;top:100px;align-self:start}.rift-preview{border:1px solid #70578d;border-radius:19px;padding:20px;background:linear-gradient(145deg,#2a2040,#111019);min-height:260px;overflow-wrap:anywhere}.rift-preview h2{font-size:25px;line-height:1.2}.rift-preview .sample-answer{border:1px solid #ffffff33;border-radius:9px;padding:10px;margin:8px 0;background:#ffffff0a}.small{font-size:11px}.answer-result{margin-top:12px;padding:10px;border-radius:10px;background:#8ce6cf16;border:1px solid #8ce6cf55;color:#b9f3e2;display:none}.empty{border:1px dashed #494253;border-radius:15px;padding:26px;text-align:center;color:var(--muted)}.rift-item{margin:12px 0}.rift-item .rift-preview{min-height:0}.footer{border-top:1px solid #ffffff17;padding:25px 0;color:#817b8d;font-size:11px;display:flex;justify-content:space-between}.notice{font-size:11px;color:#9992a5;margin-top:10px}
+/* Smoothness + accessibility pass */
+html{scroll-behavior:smooth;scroll-padding-top:96px}
+body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+button,.card,.field,.opt,.nav button{transition:background-color .16s ease,border-color .16s ease,color .16s ease,box-shadow .16s ease,transform .16s ease}
+button:active{transform:translateY(1px)}
+.field:focus-visible,button:focus-visible,[tabindex]:focus-visible{outline:2px solid #bda5ff;outline-offset:3px}
+.view.active{animation:rift-view-in .18s ease-out both}
+@keyframes rift-view-in{from{opacity:.72;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+.card{content-visibility:auto;contain-intrinsic-size:auto 250px}
+@media(max-width:760px){html{scroll-padding-top:120px}header{backdrop-filter:none;-webkit-backdrop-filter:none}.card{content-visibility:visible}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 
 /* ---------- RIFT 2.0 additions ---------- */
 .opt{display:block;width:100%;text-align:left;border:1px solid #51465f;padding:12px 14px;border-radius:10px;margin:8px 0;color:#e6e0f0;background:#ffffff08;transition:border-color .15s,background .15s}
@@ -394,7 +405,7 @@ async function loadSharedActivity(){
   });
   Object.values(next).forEach(a=>a.score=a.views+a.answers*3);
   sharedActivity=next;
- }catch(error){console.error('Could not load RIFT activity:',error);sharedActivity={}}
+ }catch(error){console.error('Could not load RIFT activity:',error)}
 }
 async function trackActivity(riftId,type){
  if(!supabaseClient||!riftId||!['view','answer'].includes(type))return;
@@ -436,7 +447,6 @@ async function loadSharedRifts(){
  }catch(error){
   console.error('Could not load shared Rifts:',error);
   sharedLoadError=true;
-  sharedRifts=[];
  }
 }
 async function publishSharedRift(rift){
@@ -516,10 +526,17 @@ function renderExplore(){
  const forYouHint=exploreMode==='foryou'&&!Object.keys(getAnswers()).length?'<div class="notice" style="grid-column:1/-1">Your feed will get more personal as you answer Rifts. For now, community activity helps shape these picks.</div>':'';
  list.innerHTML=status+forYouHint+(sorted.map(r=>cardMarkup(r,false)).join('')||'<div class="empty">No Rifts yet. Create the first one.</div>');
 }
+let exploreRefreshPromise=null;
 async function refreshExplore(){
- const button=document.querySelector('#explore .formgrid button');if(button){button.disabled=true;button.textContent='Refreshing…'}
- await Promise.all([loadSharedRifts(),loadSharedActivity()]);renderExplore();
- if(button){button.disabled=false;button.textContent='↻ Refresh'}
+ if(exploreRefreshPromise)return exploreRefreshPromise;
+ const button=document.querySelector('#explore .formgrid button');
+ if(button){button.disabled=true;button.textContent='Refreshing…'}
+ exploreRefreshPromise=(async()=>{
+  try{await Promise.all([loadSharedRifts(),loadSharedActivity()]);renderExplore()}
+  catch(error){console.error('Explore refresh failed:',error);toast('Explore could not refresh. Your current feed is still available.');renderExplore()}
+  finally{if(button){button.disabled=false;button.textContent='↻ Refresh'}exploreRefreshPromise=null}
+ })();
+ return exploreRefreshPromise;
 }
 function renderMine(){const root=document.getElementById('myRifts');if(!root)return;const all=getMine();root.innerHTML=all.length?all.map(r=>cardMarkup(r,true)).join(''):'<div class="empty">You have not created a RIFT yet.<br><button class="primary" style="margin-top:15px" onclick="show(\'create\')">Create your first RIFT</button></div>'}
 function deleteRift(id){
@@ -833,7 +850,12 @@ document.getElementById('dailyAnswer')?.addEventListener('input',e=>{const count
 
 /* ============ Start ============ */
 addRule('','');onFormatChange();renderExplore();
-(async()=>{await loadSharedRifts();await loadSharedActivity();renderExplore();if(supabaseClient){const {data:{session},error}=await supabaseClient.auth.getSession();if(error)console.warn('Auth session initialization:',error.message);if(session){await refreshRiftUser();}else{await refreshRiftUser();}supabaseClient.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_IN'||event==='TOKEN_REFRESHED'||event==='SIGNED_OUT')setTimeout(refreshRiftUser,0);});}else{document.getElementById('welcomeScreen').classList.remove('hidden');}})();
+// Start authentication immediately; the Explore feed loads independently so a slow feed query cannot hold the login screen hostage.
+if(supabaseClient){
+ supabaseClient.auth.onAuthStateChange((event)=>{if(['SIGNED_IN','TOKEN_REFRESHED','SIGNED_OUT','USER_UPDATED'].includes(event))setTimeout(()=>refreshRiftUser().catch(error=>console.error('Auth state refresh failed:',error)),0)});
+ refreshRiftUser().catch(error=>{console.error('RIFT session initialization failed:',error);toast('Could not restore your session. Please refresh and try again.')});
+}else{document.getElementById('welcomeScreen').classList.remove('hidden')}
+Promise.all([loadSharedRifts(),loadSharedActivity()]).then(()=>renderExplore()).catch(error=>{console.error('RIFT feed initialization failed:',error);renderExplore()});
 </script>
 
 <script>
