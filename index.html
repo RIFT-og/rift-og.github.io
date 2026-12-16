@@ -209,6 +209,7 @@ main{margin-left:248px;padding:48px clamp(24px,4vw,64px) 90px;min-height:100vh;b
   <div class="ig-search-head"><div><div class="eyebrow">DISCOVER THE COMMUNITY</div><h2>Find people. Find your next Rift.</h2><p class="muted">Search RIFT usernames, then keep exploring the community feed below.</p></div><span class="ig-search-mark">⌕</span></div>
   <div class="ig-searchbar"><span aria-hidden="true">⌕</span><input id="explorePeopleSearch" class="field" maxlength="30" placeholder="Search people by username…" aria-label="Search people by username" onkeydown="if(event.key==='Enter')searchExplorePeople()"><button class="primary" type="button" onclick="searchExplorePeople()">Search</button></div>
   <div id="explorePeopleResults" class="ig-people-results" aria-live="polite"><div class="ig-search-hint">Type a username to discover people on RIFT.</div></div>
+ <div id="publicProfile" style="margin-top:24px"></div>
  </div>
  <div class="ig-feed-heading"><div><div class="eyebrow">THE COMMUNITY FEED</div><h2>Lots to explore.</h2></div><span class="tag">RIFTS</span></div>
  <div class="row" style="margin:18px 0 14px">
@@ -226,7 +227,7 @@ main{margin-left:248px;padding:48px clamp(24px,4vw,64px) 90px;min-height:100vh;b
   <label for="reportDetails">Additional details (optional)</label><textarea id="reportDetails" class="field" maxlength="1000" placeholder="Tell us a little more…"></textarea>
   <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="ghost" onclick="closeReportComposer()">Cancel</button><button class="primary" onclick="submitRiftReport()">Submit report</button></div>
  </div>
- <div id="publicProfile" style="margin-top:24px"></div>
+
 </section>
 </section>
 <section class="view" id="create">
@@ -823,7 +824,7 @@ async function viewRiftProfile(userId,targetId='publicProfile'){
  const riftMarkup=riftRows.length?riftRows.map(r=>`<article class="profile-rift card-click" data-open="${escapeHtml(r.id)}"><span class="tag">POSTED RIFT</span><h3>${escapeHtml(r.q)}</h3><div class="small muted">${escapeHtml(FORMATS[r.format])}</div></article>`).join(''):'<div class="empty">No Rifts posted yet.</div>';
  const unravelMarkup=allUnravels.length?allUnravels.map(x=>`<article class="unravel-card"><div class="unravel-question">${escapeHtml(x.kind==='daily'?x.dailyQuestion:(related[x.rift_id]?.q||'RIFT prompt'))}</div><div class="unravel-answer">${escapeHtml(x.answer_text)}</div>${x.reaction?`<div class="play-note">✦ ${escapeHtml(x.reaction)}</div>`:''}<div class="small muted">${x.kind==='daily'?'DAILY RIFT':'UNRAVEL'} · ${new Date(x.created_at).toLocaleDateString()}</div></article>`).join(''):'<div class="empty">No Unravels yet. Answer a RIFT and your response will live here.</div>';
  out.innerHTML=`<div class="card public-profile-card"><div class="eyebrow">RIFT PROFILE</div><div class="public-profile-hero"><div class="avatar">${avatarMarkup(user.avatar_url,user.username)}</div><div><h2 class="profile-name">${escapeHtml(user.display_name||user.username)}</h2><div class="muted">@${escapeHtml(user.username)}</div></div></div><p class="profile-bio">${escapeHtml(user.bio||'')}</p><div class="row" style="margin:16px 0 8px;gap:10px"><span class="tag">${riftRows.length} RIFTS</span><span class="tag">${allUnravels.length} UNRAVELS</span>${stats}${pact}</div>${tabs}<div class="profile-section active" data-profile-section="rifts">${riftMarkup}</div><div class="profile-section" data-profile-section="unravels">${unravelMarkup}</div></div>`;
- out.querySelectorAll('[data-open]').forEach(el=>el.addEventListener('click',()=>openRift(el.dataset.open,targetId==='myProfile'?'profile':'people')));
+ if(targetId==='publicProfile')out.scrollIntoView({behavior:'smooth',block:'start'});out.querySelectorAll('[data-open]').forEach(el=>el.addEventListener('click',()=>openRift(el.dataset.open,targetId==='myProfile'?'profile':'explore')));
 }
 function switchProfileTab(btn,tab){const root=btn.closest('.public-profile-card');if(!root)return;root.querySelectorAll('[data-profile-tab]').forEach(b=>b.classList.toggle('active',b===btn));root.querySelectorAll('[data-profile-section]').forEach(s=>s.classList.toggle('active',s.dataset.profileSection===tab));}
 async function togglePact(target,already){if(!currentRiftUser){toast('Continue with Google to use PACT.');openWelcomeAuth('signin');return}if(already){const {error}=await supabaseClient.from('pacts').delete().eq('from_user',currentRiftUser.id).eq('to_user',target);if(error)return toast(error.message);toast('PACT removed.')}else{const {error}=await supabaseClient.from('pacts').insert({from_user:currentRiftUser.id,to_user:target});if(error)return toast(error.message);toast('PACT added.')}viewRiftProfile(target)}
