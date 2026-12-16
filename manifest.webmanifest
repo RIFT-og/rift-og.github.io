@@ -1,0 +1,24 @@
+{
+  "id": "./",
+  "name": "RIFT — The internet has another side.",
+  "short_name": "RIFT",
+  "description": "Find another side of every question.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#09090d",
+  "theme_color": "#09090d",
+  "categories": [
+    "social",
+    "lifestyle"
+  ],
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
