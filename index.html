@@ -185,6 +185,11 @@ main{margin-left:248px;padding:48px clamp(24px,4vw,64px) 90px;min-height:100vh;b
  main{margin-left:0;padding:28px 14px 60px;min-height:0}
  .footer{margin-left:0;padding:18px 14px}
 }
+
+/* RIFT Creator Studio v3 */
+.creator-hero{display:flex;justify-content:space-between;align-items:center;gap:22px;margin-bottom:26px}.creator-title{font-size:clamp(42px,6vw,68px);letter-spacing:-.065em;margin:7px 0}.creator-progress{display:flex;gap:12px;align-items:center;padding:13px 17px;border:1px solid #a78bfa35;border-radius:16px;background:#a78bfa0b;flex:none}.creator-progress>span{font-size:25px;color:#cbb8ff}.creator-progress b,.creator-progress small{display:block}.creator-progress b{font-size:11px;letter-spacing:.1em}.creator-progress small{font-size:11px;color:var(--muted)}.creator-v3{grid-template-columns:minmax(0,1.08fr) minmax(300px,.82fr);gap:25px;align-items:start}.creator-panel{padding:clamp(18px,3vw,32px);min-width:0}.creator-step{display:flex;align-items:center;gap:12px;margin:4px 0 15px}.creator-step>span{width:32px;height:32px;display:grid;place-items:center;border-radius:11px;background:#a78bfa1c;border:1px solid #a78bfa40;color:#d4c4ff;font-weight:850;font-size:12px}.creator-step b,.creator-step small{display:block}.creator-step b{font-size:15px}.creator-step small{font-size:11px;color:var(--muted)}.creator-question{min-height:112px;font-size:17px;line-height:1.55}.creator-count{text-align:right;color:#8e879d;font-size:10px;margin-top:5px}.creator-prompts{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:12px}.creator-prompts span{font-size:11px;color:var(--muted);margin-right:3px}.creator-prompts button{border:1px solid #ffffff18;background:#ffffff07;color:#d6cde6;border-radius:99px;padding:7px 10px;font-size:11px}.creator-prompts button:hover{border-color:#a78bfa88;background:#a78bfa15}.creator-divider{height:1px;background:#ffffff12;margin:25px 0}.creator-swatches{display:flex;gap:12px;flex-wrap:wrap;margin:9px 0 16px}.creator-swatch{width:36px;height:36px;border-radius:50%;border:3px solid #171421;background:var(--swatch);box-shadow:0 0 0 1px #ffffff35;position:relative}.creator-swatch.selected{box-shadow:0 0 0 2px var(--swatch),0 0 20px color-mix(in srgb,var(--swatch) 50%,transparent)}.creator-swatch.selected:after{content:'✓';position:absolute;inset:0;display:grid;place-items:center;color:#171421;font-weight:900}.creator-options{padding:13px;border:1px solid #ffffff12;border-radius:14px;background:#ffffff04;margin-top:10px}.creator-options .optfield{margin:6px 0}.creator-add-rule{margin-top:10px;border:1px dashed #a78bfa55}.creator-submit{display:flex;align-items:center;gap:13px;flex-wrap:wrap;margin-top:28px;padding-top:20px;border-top:1px solid #ffffff14}.creator-submit span{font-size:11px;color:var(--muted)}.creator-preview{top:30px;padding:17px;border:1px solid #ffffff16;border-radius:23px;background:#101018;box-shadow:0 24px 65px #0005}.creator-preview-head{display:flex;justify-content:space-between;align-items:center;gap:12px}.creator-preview-head b{display:block;margin-top:3px}.live-dot{font-size:10px;color:#8ce6cf;letter-spacing:.08em}.creator-live-card{min-height:300px;position:relative;overflow:hidden;box-shadow:0 18px 50px #0005}.creator-live-card:after{content:attr(data-decoration);position:absolute;right:15px;top:9px;font-size:26px;opacity:.5;pointer-events:none}.creator-live-card>*{position:relative;z-index:1}.creator-preview-tip{display:flex;gap:10px;margin:14px 4px 2px;color:#c7b2ff;font-size:12px}.creator-preview-tip span{color:var(--muted)}.rift-preview[data-border="double"]{border-style:double!important;border-width:4px!important}.rift-preview[data-border="dashed"]{border-style:dashed!important;border-width:2px!important}.rift-preview[data-border="none"]{border-color:transparent!important}.rift-preview[data-border="glow"]{box-shadow:0 0 0 1px var(--rift-accent),0 0 28px color-mix(in srgb,var(--rift-accent) 27%,transparent)}.rift-preview[data-decoration="✧"]{background-image:radial-gradient(circle at 92% 12%,#ffffff20 0 2px,transparent 3px),linear-gradient(145deg,var(--rift-bg),#111019)!important}.rift-preview[data-decoration="✦"]{background-image:radial-gradient(circle at 90% 15%,#ffffff22 0 2px,transparent 3px),radial-gradient(circle at 84% 25%,#ffffff18 0 1px,transparent 2px),linear-gradient(145deg,var(--rift-bg),#111019)!important}.rift-preview[data-decoration="♡"]{background-image:radial-gradient(circle at 90% 15%,#f08acb30 0 8px,transparent 9px),linear-gradient(145deg,var(--rift-bg),#111019)!important}
+@media(max-width:900px){.creator-v3{grid-template-columns:1fr}.creator-preview{position:static;grid-row:1}.creator-hero{align-items:flex-start;flex-direction:column}.creator-progress{display:none}}@media(max-width:540px){.creator-panel{padding:17px}.creator-prompts{gap:5px}.creator-prompts button{font-size:10px}.creator-submit{align-items:stretch}.creator-submit .primary{width:100%}}
+
 </style>
 </head>
 <body>
@@ -249,30 +254,29 @@ main{margin-left:248px;padding:48px clamp(24px,4vw,64px) 90px;min-height:100vh;b
 </section>
 </section>
 <section class="view" id="create">
- <div class="eyebrow">RIFT CREATOR STUDIO · V2</div><h1 style="font-size:clamp(38px,6vw,60px)">Make it <span class="gradient">yours.</span></h1><p class="muted">Create a question card, choose how people answer, and decide how it reacts.</p>
- <div class="creator-layout">
-  <div class="card">
-   <label for="qTitle">Your question</label><textarea id="qTitle" class="field" maxlength="240" placeholder="Ask something people will want to answer…" oninput="updatePreview()"></textarea><div class="field-hint" id="questionCount">0 / 240</div>
-   <div class="formgrid"><div><label for="riftTopic">Topic</label><select id="riftTopic" class="field" onchange="updatePreview()"><option value="Random">Random</option><option value="Life">Life</option><option value="Imagination">Imagination</option><option value="Opinions">Opinions</option><option value="Would You Rather">Would You Rather</option><option value="Stories">Stories</option><option value="Pop Culture">Pop Culture</option><option value="Deep Thoughts">Deep Thoughts</option></select></div><div><label for="riftContext">Add context <span class="muted">· optional</span></label><input id="riftContext" class="field" maxlength="180" placeholder="A little extra context…" oninput="updatePreview()"></div></div>
-   <div class="formgrid"><div><label for="creatorName">Creator name</label><input id="creatorName" class="field" placeholder="Your display name" oninput="updatePreview()"></div><div><label for="cardColor">Card colour</label><select id="cardColor" class="field" onchange="updatePreview()"><option value="violet">Rift purple</option><option value="pink">Neon rose</option><option value="mint">Glitch mint</option><option value="blue">Electric blue</option></select></div></div>
-   <label for="answerType">Answer style</label>
-   <select id="answerType" class="field" onchange="onFormatChange()"><option value="text">Open text</option><option value="choice">Multiple choice</option><option value="thisorthat">This or that</option></select>
-   <div id="optionsBox" style="display:none">
-    <label id="optionsLabel">Answer options</label>
-    <input id="opt0" class="field optfield" maxlength="60" oninput="updatePreview()">
-    <input id="opt1" class="field optfield" maxlength="60" oninput="updatePreview()">
-    <input id="opt2" class="field optfield" maxlength="60" oninput="updatePreview()">
-    <input id="opt3" class="field optfield" maxlength="60" oninput="updatePreview()">
-   </div>
-   <label>Reactions</label>
-   <div id="rulesBox"></div>
-   <div class="row"><button type="button" class="ghost" id="addRuleBtn" onclick="addRule()">+ Add another reaction</button></div>
-   <p class="notice">When someone's answer contains a keyword, that reaction appears. Separate several keywords with commas (e.g. <i>japan, tokyo</i>). The first matching reaction is shown. For multiple choice, keywords are matched against the option the person picks.</p>
-   <label for="fallback">If no keyword matches, show... (optional)</label><input id="fallback" class="field" placeholder="e.g. Interesting. I did not see that one coming." oninput="updatePreview()">
-   <button class="primary" style="margin-top:18px" onclick="publishRift()">Post this RIFT ↗</button>
-   <p class="notice">Publishing is for signed-in RIFT creators. Guests can explore, but need an account to publish.</p>
+ <div class="creator-hero"><div><div class="eyebrow">RIFT CREATOR STUDIO · FULL CUSTOM MODE</div><h1 class="creator-title">Build a <span class="gradient">whole vibe.</span></h1><p class="muted">Design the question, the way people answer, and every detail of the card. Your preview updates as you create.</p></div><div class="creator-progress"><span>✦</span><div><b>YOUR CREATION</b><small>Make it unmistakably yours</small></div></div></div>
+ <div class="creator-layout creator-v3">
+  <div class="card creator-panel">
+   <div class="creator-step"><span>01</span><div><b>The question</b><small>Start with something worth answering.</small></div></div>
+   <label for="qTitle">Your question</label><textarea id="qTitle" class="field creator-question" maxlength="240" placeholder="What is something you wish more people understood?" oninput="updatePreview()"></textarea><div class="creator-count" id="questionCount">0 / 240</div>
+   <div class="creator-prompts"><span>Need inspiration?</span><button type="button" onclick="useRiftPrompt('What tiny thing instantly makes your day better?')">☀ Everyday</button><button type="button" onclick="useRiftPrompt('If you could preserve one memory forever, which would it be?')">✧ Deep</button><button type="button" onclick="useRiftPrompt('What fictional world would you visit for one day?')">◇ Imagination</button></div>
+   <div class="creator-divider"></div><div class="creator-step"><span>02</span><div><b>Set the scene</b><small>Give your Rift a category and context.</small></div></div>
+   <div class="formgrid"><div><label for="riftTopic">Category</label><select id="riftTopic" class="field" onchange="updatePreview()"><option value="Random">Random</option><option value="Life">Life</option><option value="Imagination">Imagination</option><option value="Opinions">Opinions</option><option value="Would You Rather">Would You Rather</option><option value="Stories">Stories</option><option value="Pop Culture">Pop Culture</option><option value="Deep Thoughts">Deep Thoughts</option></select></div><div><label for="riftContext">Extra context · optional</label><input id="riftContext" class="field" maxlength="180" placeholder="Set the mood or add a little detail…" oninput="updatePreview()"></div></div>
+   <label for="creatorName">Display name on this card</label><input id="creatorName" class="field" maxlength="32" placeholder="Your RIFT name" oninput="updatePreview()">
+   <div class="creator-divider"></div><div class="creator-step"><span>03</span><div><b>Choose the interaction</b><small>Make answering feel fun.</small></div></div>
+   <label for="answerType">Answer format</label><select id="answerType" class="field" onchange="onFormatChange()"><option value="text">✍ Open text · say anything</option><option value="choice">☷ Multiple choice · pick one</option><option value="thisorthat">⚡ This or that · choose a side</option></select>
+   <div id="optionsBox" class="creator-options" style="display:none"><label id="optionsLabel">Answer options</label><input id="opt0" class="field optfield" maxlength="60" placeholder="Option 1" oninput="updatePreview()"><input id="opt1" class="field optfield" maxlength="60" placeholder="Option 2" oninput="updatePreview()"><input id="opt2" class="field optfield" maxlength="60" placeholder="Option 3" oninput="updatePreview()"><input id="opt3" class="field optfield" maxlength="60" placeholder="Option 4" oninput="updatePreview()"></div>
+   <div class="creator-divider"></div><div class="creator-step"><span>04</span><div><b>Style your card</b><small>Colours, borders, and decorations.</small></div></div>
+   <label>Colour atmosphere</label><div class="creator-swatches"><button type="button" class="creator-swatch selected" data-color="violet" style="--swatch:#a78bfa" onclick="chooseRiftColor('violet')" aria-label="Violet"></button><button type="button" class="creator-swatch" data-color="pink" style="--swatch:#f08acb" onclick="chooseRiftColor('pink')" aria-label="Pink"></button><button type="button" class="creator-swatch" data-color="mint" style="--swatch:#8ce6cf" onclick="chooseRiftColor('mint')" aria-label="Mint"></button><button type="button" class="creator-swatch" data-color="blue" style="--swatch:#85baff" onclick="chooseRiftColor('blue')" aria-label="Blue"></button><button type="button" class="creator-swatch" data-color="sunset" style="--swatch:#ffad83" onclick="chooseRiftColor('sunset')" aria-label="Sunset"></button><button type="button" class="creator-swatch" data-color="mono" style="--swatch:#d5d5df" onclick="chooseRiftColor('mono')" aria-label="Monochrome"></button></div><input id="cardColor" type="hidden" value="violet">
+   <div class="formgrid"><div><label for="riftBorder">Border style</label><select id="riftBorder" class="field" onchange="updatePreview()"><option value="glow">✦ Soft glow</option><option value="solid">Clean solid</option><option value="double">Double line</option><option value="dashed">Dashed</option><option value="none">No border</option></select></div><div><label for="riftDecoration">Decoration</label><select id="riftDecoration" class="field" onchange="updatePreview()"><option value="sparkles">✧ Sparkles</option><option value="stars">✦ Stars</option><option value="orbit">◌ Orbit</option><option value="hearts">♡ Hearts</option><option value="minimal">Minimal</option></select></div></div>
+   <label for="riftBadge">Tiny card label · optional</label><input id="riftBadge" class="field" maxlength="22" placeholder="e.g. LATE NIGHT THOUGHTS" oninput="updatePreview()">
+   <div class="creator-divider"></div><div class="creator-step"><span>05</span><div><b>Personal reactions</b><small>Give answers a little personality.</small></div></div><div id="rulesBox"></div><button type="button" class="ghost creator-add-rule" id="addRuleBtn" onclick="addRule()">＋ Add a keyword reaction</button>
+   <p class="notice">Match keywords in answers to show a custom reaction. Leave this section empty for a simple experience.</p>
+   <label for="fallback">Default reaction · optional</label><input id="fallback" class="field" maxlength="200" placeholder="A little message for every answer…" oninput="updatePreview()">
+   <div class="creator-submit"><button class="primary" onclick="publishRift()">Publish my RIFT ↗</button><span>Preview it first. You can still edit everything.</span></div>
+   <p class="notice">Publishing requires a signed-in RIFT account. Your draft is preserved if publishing fails.</p>
   </div>
-  <div class="preview-live"><div class="eyebrow">LIVE PREVIEW · TRY IT</div><div id="liveCard" class="rift-preview" style="margin-top:10px"><div class="small">COMMUNITY RIFT · DRAFT</div><h2 id="liveQuestion">Your question will appear here...</h2><div id="liveBy" class="small muted"></div><p id="liveDescription" class="muted small"></p><div id="livePlay" style="margin-top:14px"></div><div class="small muted" style="margin-top:14px">MADE IN RIFT CREATOR STUDIO</div></div></div>
+  <aside class="preview-live creator-preview"><div class="creator-preview-head"><div><div class="eyebrow">LIVE CANVAS</div><b>Your RIFT, in real time</b></div><span class="live-dot">● LIVE</span></div><div id="liveCard" class="rift-preview creator-live-card" style="margin-top:14px"><div class="small">COMMUNITY RIFT · DRAFT</div><h2 id="liveQuestion">Your question will appear here...</h2><div id="liveBy" class="small muted"></div><p id="liveDescription" class="muted small"></p><div id="livePlay" style="margin-top:14px"></div><div class="small muted" style="margin-top:14px">MADE IN RIFT CREATOR STUDIO</div></div><div class="creator-preview-tip">✦ <span>Try changing the border, colour, or decoration. Your design follows your RIFT everywhere.</span></div></aside>
  </div>
 </section>
 <section class="view" id="profile">
@@ -386,7 +390,7 @@ const sampleRifts=[
  {id:'s15',q:'Which would be harder to give up for a month: music, games, or short videos?',creator:'RIFT curated pick',color:'mint',format:'choice',topic:'Opinions',options:['Music','Games','Short videos'],rules:[],fallback:'That is a tough one.'},
  {id:'s16',q:'What is a hill you will happily die on, even if nobody agrees?',creator:'RIFT curated pick',color:'violet',format:'text',topic:'Opinions',rules:[],fallback:'The floor is yours. Defend your hill.'},
 ];
-const colors={violet:['#2c2043','#b18cff'],pink:['#402036','#f08acb'],mint:['#183a35','#8ce6cf'],blue:['#1b2d49','#85baff']};
+const colors={violet:['#2c2043','#b18cff'],pink:['#402036','#f08acb'],mint:['#183a35','#8ce6cf'],blue:['#1b2d49','#85baff'],sunset:['#493027','#ffad83'],mono:['#292934','#d5d5df']};
 const FORMATS={text:'Open text',choice:'Multiple choice',thisorthat:'This or that'};
 const MAX_RULES=5;
 let riftBack='explore';
@@ -473,7 +477,7 @@ async function publishSharedRift(rift){
  if(!supabaseClient)return {ok:false,reason:'not-configured'};
  try{
   // The database generates the public UUID. The rest of the Rift stays in rift_data.
-  const payload={q:rift.q,creator:rift.creator,color:rift.color,format:rift.format,options:rift.options,rules:rift.rules,fallback:rift.fallback,topic:rift.topic||'Random',context:rift.context||''};
+  const payload={q:rift.q,creator:rift.creator,color:rift.color,format:rift.format,options:rift.options,rules:rift.rules,fallback:rift.fallback,topic:rift.topic||'Random',context:rift.context||'',border:rift.border||'glow',decoration:rift.decoration||'sparkles',badge:rift.badge||''};
   const {data,error}=await supabaseClient.from('rifts').insert({rift_data:payload,creator_id:currentRiftUser?.id||null}).select('id,rift_data').single();
   if(error)throw error;
   const saved=normalizeRift({...data.rift_data,id:data.id});
@@ -494,7 +498,7 @@ function normalizeRift(r){
  if(format!=='text'&&options.length<2){format='text';options=[]}
  if(format==='thisorthat')options=options.slice(0,2);
  if(format==='choice')options=options.slice(0,4);
- return {id:String(r.id),q:r.q||'',creator:r.creator||'RIFT creator',color:colors[r.color]?r.color:'violet',format,options,rules,fallback:r.fallback||'',topic:r.topic||'Random',context:r.context||''};
+ return {id:String(r.id),q:r.q||'',creator:r.creator||'RIFT creator',color:colors[r.color]?r.color:'violet',format,options,rules,fallback:r.fallback||'',topic:r.topic||'Random',context:r.context||'',border:['glow','solid','double','dashed','none'].includes(r.border)?r.border:'glow',decoration:['sparkles','stars','orbit','hearts','minimal'].includes(r.decoration)?r.decoration:'sparkles',badge:String(r.badge||'').slice(0,22)};
 }
 
 /* ============ Reaction engine ============ */
@@ -525,7 +529,7 @@ function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t
 /* ============ Cards (Explore + My Rifts) ============ */
 function cardMarkup(r,mine){
  const c=colors[r.color]||colors.violet,done=getAnswers()[r.id]!==undefined,a=activityFor(r);
- return `<article class="card rift-item card-click" data-open="${escapeHtml(r.id)}" tabindex="0" aria-label="Open Rift: ${escapeHtml(r.q)}"><div class="rift-preview" style="background:linear-gradient(145deg,${c[0]},#111019);border-color:${c[1]}"><span class="tag">${String(r.id).startsWith("s")?"CURATED SAMPLE":"COMMUNITY RIFT"}</span> <span class="tag">${escapeHtml(FORMATS[r.format])}</span> <span class="tag">${escapeHtml(r.topic||'Random')}</span><h3>${escapeHtml(r.q)}</h3><div class="small muted">BY ${escapeHtml(r.creator||'RIFT CREATOR')}</div></div><div class="card-foot"><span class="small ${done?'done':'muted'}">${done?'✓ You answered this':'Tap to answer'} · ${a.views} views · ${a.answers} answers</span><span>${mine?`<button class="ghost" data-del="${escapeHtml(r.id)}" aria-label="Delete this Rift">Delete</button> `:''}<span class="tag">Open ↗</span></span></div></article>`
+ return `<article class="card rift-item card-click" data-open="${escapeHtml(r.id)}" tabindex="0" aria-label="Open Rift: ${escapeHtml(r.q)}"><div class="rift-preview" style="background:linear-gradient(145deg,${c[0]},#111019);border-color:${c[1]}" data-border="${escapeHtml(r.border||'glow')}" data-decoration="${r.decoration==='hearts'?'♡':r.decoration==='stars'?'✦':r.decoration==='orbit'?'◌':r.decoration==='minimal'?'':'✧'}"><span class="tag">${String(r.id).startsWith("s")?"CURATED SAMPLE":"COMMUNITY RIFT"}</span> <span class="tag">${escapeHtml(FORMATS[r.format])}</span> <span class="tag">${escapeHtml(r.topic||'Random')}</span><h3>${escapeHtml(r.q)}</h3><div class="small muted">BY ${escapeHtml(r.creator||'RIFT CREATOR')}</div></div><div class="card-foot"><span class="small ${done?'done':'muted'}">${done?'✓ You answered this':'Tap to answer'} · ${a.views} views · ${a.answers} answers</span><span>${mine?`<button class="ghost" data-del="${escapeHtml(r.id)}" aria-label="Delete this Rift">Delete</button> `:''}<span class="tag">Open ↗</span></span></div></article>`
 }
 function renderExplore(){
  const all=allRifts(),list=document.getElementById('exploreList');
@@ -617,7 +621,7 @@ function openRift(id,from){
  const r=findRift(id);if(!r){toast('That Rift could not be found.');return}
  riftBack=from||'explore';if(sharedRifts.some(x=>x.id===String(id)))trackActivity(String(id),'view');
  const c=colors[r.color]||colors.violet,saved=getAnswers()[r.id];
- document.getElementById('riftView').innerHTML=`<div class="rift-big"><div class="rift-preview" style="background:linear-gradient(145deg,${c[0]},#111019);border-color:${c[1]}"><span class="tag">COMMUNITY RIFT</span> <span class="tag">${escapeHtml(FORMATS[r.format])}</span> <span class="tag">${escapeHtml(r.topic||'Random')}</span><h2>${escapeHtml(r.q)}</h2><div class="small muted">BY ${escapeHtml(r.creator)}</div>${r.context?`<p class="muted">${escapeHtml(r.context)}</p>`:''}<div id="playArea" style="margin-top:16px">${playMarkup(r,false)}</div><div class="small muted" style="margin-top:14px">Your answer is an Unravel. Published answers appear on your profile.</div></div><div id="riftUnravels" style="margin-top:24px"></div></div>`;
+ document.getElementById('riftView').innerHTML=`<div class="rift-big"><div class="rift-preview" style="background:linear-gradient(145deg,${c[0]},#111019);border-color:${c[1]}"><span class="tag">COMMUNITY RIFT</span> <span class="tag">${escapeHtml(FORMATS[r.format])}</span> <span class="tag">${escapeHtml(r.topic||'Random')}</span>${r.badge?` <span class="tag">${escapeHtml(r.badge)}</span>`:''}<h2>${escapeHtml(r.q)}</h2><div class="small muted">BY ${escapeHtml(r.creator)}</div>${r.context?`<p class="muted">${escapeHtml(r.context)}</p>`:''}<div id="playArea" style="margin-top:16px">${playMarkup(r,false)}</div><div class="small muted" style="margin-top:14px">Your answer is an Unravel. Published answers appear on your profile.</div></div><div id="riftUnravels" style="margin-top:24px"></div></div>`;
  wirePlay(document.getElementById('playArea'),r,false,saved);loadRiftUnravels(r.id);show('rift');
 }
 async function loadRiftUnravels(riftId){
@@ -630,6 +634,9 @@ async function loadRiftUnravels(riftId){
 }
 
 /* ============ Creator Studio ============ */
+function chooseRiftColor(color){document.getElementById('cardColor').value=color;document.querySelectorAll('.creator-swatch').forEach(b=>b.classList.toggle('selected',b.dataset.color===color));updatePreview()}
+function useRiftPrompt(prompt){document.getElementById('qTitle').value=prompt;updatePreview();document.getElementById('qTitle').focus()}
+function applyRiftDesign(card,r){const c=colors[r.color]||colors.violet;const marks={sparkles:'✧',stars:'✦',orbit:'◌',hearts:'♡',minimal:''};card.style.setProperty('--rift-bg',c[0]);card.style.setProperty('--rift-accent',c[1]);card.style.background=`linear-gradient(145deg,${c[0]},#111019)`;card.style.borderColor=c[1];card.dataset.border=r.border||'glow';card.dataset.decoration=marks[r.decoration]??'✧';}
 function currentFormat(){return document.getElementById('answerType').value}
 function onFormatChange(){
  const f=currentFormat(),box=document.getElementById('optionsBox');
@@ -664,7 +671,7 @@ function readDraft(){
  const f=currentFormat(),n=f==='choice'?4:f==='thisorthat'?2:0,options=[];
  for(let i=0;i<n;i++)options.push(document.getElementById('opt'+i).value.trim());
  const rules=[...document.querySelectorAll('#rulesBox .rule-row')].map(row=>({k:row.querySelector('.rk').value.trim(),r:row.querySelector('.rr').value.trim()}));
- return {q:document.getElementById('qTitle').value.trim(),creator:document.getElementById('creatorName').value.trim(),color:document.getElementById('cardColor').value,format:f,options,rules,fallback:document.getElementById('fallback').value.trim(),topic:document.getElementById('riftTopic').value,context:document.getElementById('riftContext').value.trim()};
+ return {q:document.getElementById('qTitle').value.trim(),creator:document.getElementById('creatorName').value.trim(),color:document.getElementById('cardColor').value,format:f,options,rules,fallback:document.getElementById('fallback').value.trim(),topic:document.getElementById('riftTopic').value,context:document.getElementById('riftContext').value.trim(),border:document.getElementById('riftBorder').value,decoration:document.getElementById('riftDecoration').value,badge:document.getElementById('riftBadge').value.trim()};
 }
 let previewSaved='';
 function updatePreview(){
@@ -672,12 +679,12 @@ function updatePreview(){
  document.getElementById('liveQuestion').textContent=d.q||'Your question will appear here...';
  document.getElementById('liveBy').textContent=d.creator?'BY '+d.creator:'';document.getElementById('liveDescription').textContent=d.context||'';document.getElementById('questionCount').textContent=d.q.length+' / 240';
  const card=document.getElementById('liveCard');
- card.style.background=`linear-gradient(145deg,${c[0]},#111019)`;card.style.borderColor=c[1];
+ applyRiftDesign(card,d);
  /* build the preview version of the Rift (empty option slots show placeholders) */
  let options=[];
  if(d.format==='thisorthat')options=[d.options[0]||'This',d.options[1]||'That'];
  else if(d.format==='choice'){options=[d.options[0]||'Option 1',d.options[1]||'Option 2'];if(d.options[2])options.push(d.options[2]);if(d.options[3])options.push(d.options[3])}
- const draft={id:'draft',q:d.q,creator:d.creator,color:d.color,format:d.format,options,rules:d.rules.filter(x=>x.k&&x.r),fallback:d.fallback,topic:d.topic,context:d.context};
+ const draft={id:'draft',q:d.q,creator:d.creator,color:d.color,format:d.format,options,rules:d.rules.filter(x=>x.k&&x.r),fallback:d.fallback,topic:d.topic,context:d.context,border:d.border,decoration:d.decoration,badge:d.badge};
  /* keep what the creator was testing while they edit */
  const play=document.getElementById('livePlay');
  const t=play.querySelector('.play-text'),sel=play.querySelector('.opt.sel');
@@ -694,7 +701,7 @@ async function publishRift(){
  if(d.format==='choice'&&opts.length<2){toast('Multiple choice needs at least 2 options.');return}
  if(d.format==='thisorthat'&&opts.length<2){toast('This or that needs both choices filled in.');return}
  if(d.rules.some(x=>(x.k&&!x.r)||(!x.k&&x.r))){toast('Each reaction needs both a keyword and a reaction message.');return}
- const rift={id:crypto.randomUUID?crypto.randomUUID():Date.now().toString(),q:d.q,creator:currentRiftUser?(document.getElementById('signedUsername').textContent||'RIFT creator'): (d.creator||'RIFT creator'),color:d.color,format:d.format,options:d.format==='text'?[]:opts,rules:d.rules.filter(x=>x.k&&x.r),fallback:d.fallback,topic:d.topic,context:d.context};
+ const rift={id:crypto.randomUUID?crypto.randomUUID():Date.now().toString(),q:d.q,creator:currentRiftUser?(document.getElementById('signedUsername').textContent||'RIFT creator'): (d.creator||'RIFT creator'),color:d.color,format:d.format,options:d.format==='text'?[]:opts,rules:d.rules.filter(x=>x.k&&x.r),fallback:d.fallback,topic:d.topic,context:d.context,border:d.border,decoration:d.decoration,badge:d.badge};
  // Save locally first so the creator never loses their Rift if the network fails.
  const all=getMine();if(!supabaseClient){all.unshift(rift);setMine(all);}
  const publishButton=document.querySelector('#create .card > .primary');
@@ -704,7 +711,7 @@ async function publishRift(){
  if(publishButton){publishButton.disabled=false;publishButton.textContent='Post this RIFT ↗'}
  if(result.ok){
   toast('RIFT published to the shared Explore feed!');
-  ['qTitle','riftContext','fallback','opt0','opt1','opt2','opt3'].forEach(i=>document.getElementById(i).value='');document.getElementById('riftTopic').value='Random';
+  ['qTitle','riftContext','fallback','riftBadge','opt0','opt1','opt2','opt3'].forEach(i=>document.getElementById(i).value='');document.getElementById('riftTopic').value='Random';document.getElementById('riftBorder').value='glow';document.getElementById('riftDecoration').value='sparkles';chooseRiftColor('violet');
   document.getElementById('rulesBox').innerHTML='';addRule('','');
   previewSaved='';updatePreview();
   show('profile');
