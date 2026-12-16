@@ -89,6 +89,18 @@ main{padding:50px 0 90px}.hero{padding:78px 0 90px;gap:70px}.hero h1{font-size:c
 .unravel-card .social-actions button{padding:6px 10px}
 button:disabled{opacity:.55;cursor:not-allowed}
 @media(max-width:600px){.message-row{align-items:flex-start;flex-direction:column}.message-row .row{width:100%}.comment-form{flex-direction:column;align-items:stretch}.message-composer,.report-composer,.conversation-panel{padding:14px}}
+
+/* Click-to-edit profile photo menu */
+.avatar-picker-wrap{position:relative;flex:none}
+.avatar-picker-trigger{cursor:pointer;outline:none;transition:transform .16s ease,box-shadow .16s ease}
+.avatar-picker-trigger:hover,.avatar-picker-trigger:focus-visible{transform:translateY(-2px);box-shadow:0 0 0 3px #a78bfa66}
+.avatar-picker-trigger:after{content:"✎";position:absolute;right:-3px;bottom:-3px;width:27px;height:27px;border-radius:50%;display:grid;place-items:center;background:#a78bfa;color:#17121f;border:3px solid #111019;font-size:13px;font-weight:900}
+.avatar-picker-trigger{position:relative}
+.avatar-menu{position:absolute;z-index:50;top:calc(100% + 10px);left:0;width:174px;padding:6px;border:1px solid #ffffff20;border-radius:13px;background:#171421;box-shadow:0 14px 40px #0009;display:grid;gap:3px}
+.avatar-menu[hidden]{display:none}
+.avatar-menu button{width:100%;border:0;background:transparent;color:#f2edf9;text-align:left;padding:10px 11px;border-radius:8px;font:inherit;font-size:13px;cursor:pointer}
+.avatar-menu button:hover{background:#ffffff12}
+.avatar-menu button.danger{color:#ff9aab}
 </style>
 </head>
 <body>
@@ -177,13 +189,13 @@ button:disabled{opacity:.55;cursor:not-allowed}
     <p class="field-hint">Your Google email is used only by the sign-in provider. It is not displayed publicly.</p>
    </div>
    <div id="signedPanel" class="card" style="display:none">
-    <div class="profile-top"><div id="signedAvatar" class="avatar">R</div><div><div class="eyebrow">SIGNED IN AS</div><h2 class="profile-name" id="signedUsername">@username</h2><div class="muted small" id="signedDisplayName"></div></div></div>
+    <div class="profile-top"><div class="avatar-picker-wrap"><div id="signedAvatar" class="avatar avatar-picker-trigger" role="button" tabindex="0" aria-label="Change profile picture" aria-haspopup="true" aria-expanded="false" onclick="toggleAvatarMenu()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleAvatarMenu()}">R</div><div id="avatarMenu" class="avatar-menu" hidden><button type="button" onclick="chooseAvatarFile()">Change photo</button><button type="button" class="danger" onclick="removeAvatarPhoto()">Remove photo</button></div></div><div><div class="eyebrow">SIGNED IN AS</div><h2 class="profile-name" id="signedUsername">@username</h2><div class="muted small" id="signedDisplayName"></div><div class="field-hint">Click your picture to change it.</div></div></div>
     <div class="row" style="margin-top:22px;flex-wrap:wrap"><button class="primary" onclick="loadMyPublicProfile()">View public profile</button><button class="ghost" onclick="riftSignOut()">Sign out</button></div>
    </div>
    <div id="profileEditor" class="card" style="display:none;margin-top:18px">
     <div class="eyebrow" id="profileEditorEyebrow">MAKE IT YOURS</div><h2 id="profileEditorTitle" style="margin:5px 0 8px">Edit profile</h2><p id="profileSetupHint" class="muted" style="margin:0 0 18px;display:none">Choose your RIFT username to finish setting up your account. Your Google email stays private.</p>
     <div class="profile-edit-grid">
-     <div class="wide"><label for="avatarFile">Profile picture</label><input id="avatarFile" class="field" type="file" accept="image/png,image/jpeg,image/webp,image/gif"><div class="field-hint">PNG, JPG, WEBP or GIF · max 3 MB.</div></div>
+     <div class="wide" id="avatarUploadField"><label for="avatarFile">Profile picture</label><input id="avatarFile" class="field" type="file" accept="image/png,image/jpeg,image/webp,image/gif"><div class="field-hint">PNG, JPG, WEBP or GIF · max 3 MB.</div></div>
      <div class="wide"><label for="editUsername">Username</label><input id="editUsername" class="field" maxlength="20" autocomplete="off" placeholder="your_unique_username"><div class="field-hint">3–20 characters · lowercase letters, numbers and underscores. Public and searchable.</div></div>
      <div class="wide"><label for="editDisplayName">Display name</label><input id="editDisplayName" class="field" maxlength="40" placeholder="What should people call you?"></div>
      <div class="wide"><label for="editBio">About me</label><textarea id="editBio" class="field" maxlength="180" placeholder="A little about you…"></textarea><div class="field-hint">Up to 180 characters. Shown on your public profile.</div></div>
@@ -617,6 +629,7 @@ async function refreshRiftUser(){
   auth.style.display='none';
   signed.style.display=needsSetup?'none':'block';
   editor.style.display='block';
+  const avatarField=document.getElementById('avatarUploadField');if(avatarField)avatarField.style.display=needsSetup?'block':'none';
   document.getElementById('profileEditorEyebrow').textContent=needsSetup?'FIRST-TIME SETUP':'MAKE IT YOURS';
   document.getElementById('profileEditorTitle').textContent=needsSetup?'Create your RIFT identity':'Edit profile';
   document.getElementById('profileSetupHint').style.display=needsSetup?'block':'none';
@@ -624,8 +637,8 @@ async function refreshRiftUser(){
   const googleAvatar=user.user_metadata?.avatar_url||user.user_metadata?.picture||null;
   document.getElementById('signedUsername').textContent='@'+(username||'username');
   document.getElementById('signedDisplayName').textContent=profile?.display_name||'';
-  document.getElementById('signedAvatar').innerHTML=avatarMarkup(profile?.avatar_url||googleAvatar,username||'RIFT');
-  if(!profile?.avatar_url&&googleAvatar&&profile){
+  document.getElementById('signedAvatar').innerHTML=avatarMarkup(profile?.avatar_url??googleAvatar,username||'RIFT');
+  if(profile?.avatar_url==null&&googleAvatar&&profile){
    const {data:updated}=await supabaseClient.from('profiles').update({avatar_url:googleAvatar}).eq('id',user.id).select('id,username,display_name,bio,avatar_url').maybeSingle();
    if(updated)currentRiftProfile=updated;
   }
@@ -654,7 +667,7 @@ async function saveRiftProfile(){
  const username=document.getElementById('editUsername').value.trim().toLowerCase().replace(/^@/,''),display_name=document.getElementById('editDisplayName').value.trim(),bio=document.getElementById('editBio').value.trim(),gender=document.getElementById('editGender').value;
  if(!/^[a-z0-9_]{3,20}$/.test(username))return toast('Username must be 3–20 lowercase letters, numbers or underscores.');
  if(display_name.length>40||bio.length>180)return toast('Please shorten your display name or bio.');
- let avatar_url=currentRiftProfile?.avatar_url||null;const file=document.getElementById('avatarFile').files[0];
+ let avatar_url=currentRiftProfile?.avatar_url??null;const file=document.getElementById('avatarFile').files[0];
  if(file){
   if(file.size>3*1024*1024)return toast('Profile pictures must be 3 MB or smaller.');
   if(!/^image\/(png|jpeg|webp|gif)$/.test(file.type))return toast('Choose a PNG, JPG, WEBP or GIF image.');
@@ -740,6 +753,49 @@ addRule('','');onFormatChange();renderExplore();
 </script>
 
 <script>
+
+/* Profile photo picker */
+function toggleAvatarMenu(){
+ const menu=document.getElementById('avatarMenu'),avatar=document.getElementById('signedAvatar');
+ if(!menu||!avatar)return;
+ menu.hidden=!menu.hidden;avatar.setAttribute('aria-expanded',String(!menu.hidden));
+}
+function closeAvatarMenu(){
+ const menu=document.getElementById('avatarMenu'),avatar=document.getElementById('signedAvatar');
+ if(menu)menu.hidden=true;if(avatar)avatar.setAttribute('aria-expanded','false');
+}
+function chooseAvatarFile(){
+ closeAvatarMenu();
+ const input=document.getElementById('avatarFile');if(input)input.click();
+}
+async function removeAvatarPhoto(){
+ if(!currentRiftUser)return toast('Sign in to edit your profile picture.');
+ closeAvatarMenu();
+ if(!confirm('Remove your profile picture?'))return;
+ const {data,error}=await supabaseClient.from('profiles').update({avatar_url:''}).eq('id',currentRiftUser.id).select('id,username,display_name,bio,avatar_url').single();
+ if(error)return toast('Could not remove profile picture: '+error.message);
+ currentRiftProfile=data;
+ const input=document.getElementById('avatarFile');if(input)input.value='';
+ const avatar=document.getElementById('signedAvatar');
+ if(avatar)avatar.innerHTML=avatarMarkup('',data.username||'RIFT');
+ toast('Profile picture removed.');
+}
+document.addEventListener('click',event=>{
+ const wrap=document.querySelector('.avatar-picker-wrap');
+ if(wrap&&!wrap.contains(event.target))closeAvatarMenu();
+});
+document.addEventListener('DOMContentLoaded',()=>{
+ const input=document.getElementById('avatarFile');
+ if(input)input.addEventListener('change',()=>{
+  const file=input.files&&input.files[0];if(!file)return;
+  if(file.size>3*1024*1024){input.value='';toast('Profile pictures must be 3 MB or smaller.');return}
+  if(!/^image\/(png|jpeg|webp|gif)$/.test(file.type)){input.value='';toast('Choose a PNG, JPG, WEBP or GIF image.');return}
+  const reader=new FileReader();
+  reader.onload=()=>{const avatar=document.getElementById('signedAvatar');if(avatar)avatar.innerHTML='<img src="'+reader.result+'" alt="Selected profile picture preview">';toast('Preview updated. Save your profile to apply it.')};
+  reader.readAsDataURL(file);
+ });
+});
+
 /* ============ RIFT social features ============ */
 let riftMessageTab='inbox';
 let activeConversationId=null;
