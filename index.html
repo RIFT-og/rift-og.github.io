@@ -185,7 +185,7 @@ main{margin-left:248px;padding:48px clamp(24px,4vw,64px) 90px;min-height:100vh;b
 <header>
  <div class="brand"><span class="symbol"></span>RIFT</div>
  <nav class="nav">
-  <button class="active" data-view="home">Home</button><button data-view="daily">Daily RIFT</button><button data-view="explore">Explore</button><button data-view="create">Create</button><button data-view="profile">My Profile</button><button data-view="people">People</button><button data-view="messages">Messages</button><button data-view="account">Account</button>
+  <button class="active" data-view="home">Home</button><button data-view="daily">Daily RIFT</button><button data-view="explore">Explore</button><button data-view="create">Create</button><button data-view="profile">My Profile</button><button data-view="messages">Messages</button><button data-view="account">Account</button>
  </nav>
  <button class="primary" onclick="show('create')">Make a RIFT ↗</button>
 </header>
@@ -219,6 +219,15 @@ main{margin-left:248px;padding:48px clamp(24px,4vw,64px) 90px;min-height:100vh;b
  <div class="formgrid" style="margin:12px 0"><input id="riftSearch" class="field" placeholder="Search Rifts, topics or creators…" oninput="renderExplore()" aria-label="Search Rifts"><select id="riftCategory" class="field" onchange="renderExplore()" aria-label="Filter by topic"><option value="">All topics</option><option>Life</option><option>Imagination</option><option>Opinions</option><option>Would You Rather</option><option>Stories</option><option>Pop Culture</option><option>Deep Thoughts</option><option>Random</option></select><button class="ghost" type="button" onclick="refreshExplore()">↻ Refresh</button></div>
  <p id="feedDescription" class="notice">Recently published community Rifts.</p>
  <div id="exploreList" class="grid"></div>
+
+  <div id="reportComposer" class="card report-composer" style="max-width:900px;margin-top:18px" hidden>
+  <div class="eyebrow">COMMUNITY SAFETY</div><h3>Report content or an account</h3><p class="muted" id="reportTargetLabel">Reports are private and reviewed by the RIFT team.</p>
+  <label for="reportReason">Reason</label><select id="reportReason" class="field"><option value="spam">Spam</option><option value="harassment">Harassment</option><option value="inappropriate">Inappropriate content</option><option value="impersonation">Impersonation</option><option value="other">Other</option></select>
+  <label for="reportDetails">Additional details (optional)</label><textarea id="reportDetails" class="field" maxlength="1000" placeholder="Tell us a little more…"></textarea>
+  <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="ghost" onclick="closeReportComposer()">Cancel</button><button class="primary" onclick="submitRiftReport()">Submit report</button></div>
+ </div>
+ <div id="publicProfile" style="margin-top:24px"></div>
+</section>
 </section>
 <section class="view" id="create">
  <div class="eyebrow">RIFT CREATOR STUDIO · V2</div><h1 style="font-size:clamp(38px,6vw,60px)">Make it <span class="gradient">yours.</span></h1><p class="muted">Create a question card, choose how people answer, and decide how it reacts.</p>
@@ -282,22 +291,7 @@ main{margin-left:248px;padding:48px clamp(24px,4vw,64px) 90px;min-height:100vh;b
   </aside>
  </div>
 </section>
-<section class="view" id="people">
- <div class="eyebrow">THE RIFT COMMUNITY</div><h1 style="font-size:clamp(38px,6vw,60px)">Find your <span class="gradient">people.</span></h1>
- <p class="muted">Search public RIFT usernames and open profiles.</p>
- <div class="card" style="max-width:760px;margin-top:24px">
-  <label for="userSearch">Search by username</label><input id="userSearch" class="field" maxlength="20" placeholder="Type a username…" onkeydown="if(event.key==='Enter')searchRiftUsers()">
-  <button class="primary" style="margin-top:12px" onclick="searchRiftUsers()">Search people ↗</button><div id="userResults" style="margin-top:14px"></div>
- </div>
 
- <div id="reportComposer" class="card report-composer" style="max-width:900px;margin-top:18px" hidden>
-  <div class="eyebrow">COMMUNITY SAFETY</div><h3>Report content or an account</h3><p class="muted" id="reportTargetLabel">Reports are private and reviewed by the RIFT team.</p>
-  <label for="reportReason">Reason</label><select id="reportReason" class="field"><option value="spam">Spam</option><option value="harassment">Harassment</option><option value="inappropriate">Inappropriate content</option><option value="impersonation">Impersonation</option><option value="other">Other</option></select>
-  <label for="reportDetails">Additional details (optional)</label><textarea id="reportDetails" class="field" maxlength="1000" placeholder="Tell us a little more…"></textarea>
-  <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="ghost" onclick="closeReportComposer()">Cancel</button><button class="primary" onclick="submitRiftReport()">Submit report</button></div>
- </div>
- <div id="publicProfile" style="margin-top:24px"></div>
-</section>
 <section class="view" id="messages">
  <div class="messages-heading"><div><div class="eyebrow">YOUR PRIVATE SPACE</div><h1 style="font-size:clamp(38px,6vw,60px);margin:6px 0">Messages</h1><p class="muted">Your conversations, all in one place.</p></div><button class="ghost" onclick="loadMessageCenter()">Refresh ↻</button></div>
  <div class="messages-shell">
@@ -307,7 +301,7 @@ main{margin-left:248px;padding:48px clamp(24px,4vw,64px) 90px;min-height:100vh;b
    <div id="messageList"><div class="empty">Sign in to view your messages.</div></div>
   </aside>
   <section class="messages-chat">
-   <div id="messageWelcome" class="messages-welcome"><div class="messages-welcome-icon">✉</div><h2>Your messages</h2><p class="muted">Choose a conversation to start chatting.</p><button class="primary" onclick="show('people')">Find people ↗</button></div>
+   <div id="messageWelcome" class="messages-welcome"><div class="messages-welcome-icon">✉</div><h2>Your messages</h2><p class="muted">Choose a conversation to start chatting.</p><button class="primary" onclick="show('explore');setTimeout(()=>document.getElementById('explorePeopleSearch')?.focus(),80)">Find people ↗</button></div>
    <div id="conversationPanel" class="conversation-panel" hidden>
     <div class="chat-topbar"><div><div class="eyebrow">PRIVATE CONVERSATION</div><h3 id="conversationTitle">Messages</h3></div><button class="ghost" onclick="closeConversation()">Close</button></div>
     <div id="conversationMessages" class="conversation-messages"></div>
