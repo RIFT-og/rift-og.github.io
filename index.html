@@ -836,16 +836,28 @@ async function searchRiftUsers(){
  out.innerHTML=data?.length?data.map(u=>`<div class="user-result"><div class="row" style="flex-wrap:nowrap"><div class="avatar" style="width:42px;height:42px;border-radius:13px">${avatarMarkup(u.avatar_url,u.username)}</div><div><strong>${escapeHtml(u.display_name||u.username)}</strong><div class="small muted">@${escapeHtml(u.username)}</div></div></div><button class="ghost" onclick="viewRiftProfile('${u.id}')">View ↗</button></div>`).join(''):'<div class="empty">No matching accounts found.</div>';
 }
 const RIFT_ACHIEVEMENTS=[
- {id:'rift_1',name:'First Rift',desc:'Publish your first RIFT.',type:'rifts',goal:1,icon:'✦'},
- {id:'rift_5',name:'Question Starter',desc:'Publish 5 Rifts.',type:'rifts',goal:5,icon:'✧'},
- {id:'rift_10',name:'Rift Maker',desc:'Publish 10 Rifts.',type:'rifts',goal:10,icon:'◈'},
- {id:'rift_25',name:'World Builder',desc:'Publish 25 Rifts.',type:'rifts',goal:25,icon:'🌌'},
- {id:'rift_50',name:'Rift Architect',desc:'Publish 50 Rifts.',type:'rifts',goal:50,icon:'👑'},
- {id:'unravel_1',name:'First Unravel',desc:'Post your first Unravel.',type:'unravels',goal:1,icon:'✎'},
- {id:'unravel_10',name:'Voice Found',desc:'Post 10 Unravels.',type:'unravels',goal:10,icon:'💬'},
- {id:'unravel_25',name:'Deep Thinker',desc:'Post 25 Unravels.',type:'unravels',goal:25,icon:'🧠'},
- {id:'unravel_50',name:'Conversation Starter',desc:'Post 50 Unravels.',type:'unravels',goal:50,icon:'⚡'},
- {id:'unravel_100',name:'Open Book',desc:'Post 100 Unravels.',type:'unravels',goal:100,icon:'💎'}
+ {id:'rift_1',name:'New Signal',desc:'Publish your first RIFT.',type:'rifts',goal:1,icon:'✦'},
+ {id:'rift_5',name:'Signal Caster',desc:'Publish 5 Rifts.',type:'rifts',goal:5,icon:'✧'},
+ {id:'rift_10',name:'Rift Runner',desc:'Publish 10 Rifts.',type:'rifts',goal:10,icon:'◈'},
+ {id:'rift_25',name:'Thoughtsmith',desc:'Publish 25 Rifts.',type:'rifts',goal:25,icon:'🌙'},
+ {id:'rift_50',name:'Orbit Shaper',desc:'Publish 50 Rifts.',type:'rifts',goal:50,icon:'⚡'},
+ {id:'rift_100',name:'Reality Bender',desc:'Publish 100 Rifts.',type:'rifts',goal:100,icon:'🪐'},
+ {id:'rift_250',name:'Voidwalker',desc:'Publish 250 Rifts.',type:'rifts',goal:250,icon:'🌌'},
+ {id:'rift_500',name:'Starforged',desc:'Publish 500 Rifts.',type:'rifts',goal:500,icon:'💫'},
+ {id:'rift_750',name:'Cosmic Architect',desc:'Publish 750 Rifts.',type:'rifts',goal:750,icon:'👑'},
+ {id:'rift_1000',name:'RIFT ASCENDANT',desc:'Publish 1,000 Rifts.',type:'rifts',goal:1000,icon:'☄️'},
+ {id:'rift_10000',name:'THE UNWRITTEN',desc:'You reached the impossible-looking 10,000 Rifts.',type:'rifts',goal:10000,icon:'♾️',secret:true},
+ {id:'unravel_1',name:'First Echo',desc:'Post your first Unravel.',type:'unravels',goal:1,icon:'✎'},
+ {id:'unravel_5',name:'Echo Maker',desc:'Post 5 Unravels.',type:'unravels',goal:5,icon:'💬'},
+ {id:'unravel_10',name:'Deep Diver',desc:'Post 10 Unravels.',type:'unravels',goal:10,icon:'🧠'},
+ {id:'unravel_25',name:'Mindweaver',desc:'Post 25 Unravels.',type:'unravels',goal:25,icon:'🔮'},
+ {id:'unravel_50',name:'Lorekeeper',desc:'Post 50 Unravels.',type:'unravels',goal:50,icon:'📜'},
+ {id:'unravel_100',name:'Oracle',desc:'Post 100 Unravels.',type:'unravels',goal:100,icon:'🌠'},
+ {id:'unravel_250',name:'Void Scholar',desc:'Post 250 Unravels.',type:'unravels',goal:250,icon:'🌌'},
+ {id:'unravel_500',name:'Astral Sage',desc:'Post 500 Unravels.',type:'unravels',goal:500,icon:'💎'},
+ {id:'unravel_750',name:'Mythmaker',desc:'Post 750 Unravels.',type:'unravels',goal:750,icon:'👁️'},
+ {id:'unravel_1000',name:'THE INFINITE',desc:'Post 1,000 Unravels.',type:'unravels',goal:1000,icon:'⚜️'},
+ {id:'unravel_10000',name:'THE ALL-SEEING',desc:'You reached the impossible-looking 10,000 Unravels.',type:'unravels',goal:10000,icon:'♾️',secret:true}
 ];
 function earnedRiftAchievements(riftCount,unravelCount){return RIFT_ACHIEVEMENTS.filter(a=>(a.type==='rifts'?riftCount:unravelCount)>=a.goal)}
 async function getRiftContribution(userId){
@@ -883,7 +895,7 @@ async function loadAchievementPage(){
  if(!currentRiftUser){box.innerHTML='<div class="empty">Sign in to earn and display achievements.</div>';return}
  box.innerHTML='<div class="muted">Loading your achievements…</div>';
  const counts=await getRiftContribution(currentRiftUser.id),earned=earnedRiftAchievements(counts.rifts,counts.unravels),showcase=await getShowcase(currentRiftUser.id),featured=showcase.featured_achievement_ids||[];
- box.innerHTML='<div class="achievement-summary"><div><strong>'+counts.rifts+'</strong><span>RIFTS POSTED</span></div><div><strong>'+counts.unravels+'</strong><span>UNRAVELS POSTED</span></div><div><strong>'+earned.length+'/'+RIFT_ACHIEVEMENTS.length+'</strong><span>BADGES EARNED</span></div></div><div class="achievement-grid">'+RIFT_ACHIEVEMENTS.map(a=>{const n=a.type==='rifts'?counts.rifts:counts.unravels,done=n>=a.goal,featuredNow=featured.includes(a.id);return '<article class="achievement-tile '+(done?'earned':'locked')+'"><div class="achievement-icon">'+a.icon+'</div><div class="eyebrow">'+(done?'UNLOCKED':'LOCKED')+'</div><h3>'+a.name+'</h3><p>'+a.desc+'</p><div class="achievement-progress">'+Math.min(n,a.goal)+' / '+a.goal+'</div>'+(done?'<button class="social-button" onclick="toggleFeaturedAchievement(\''+a.id+'\',\''+currentRiftUser.id+'\')">'+(featuredNow?'★ Featured':'☆ Flex on profile')+'</button>':'')+'</article>'}).join('')+'</div>';
+ box.innerHTML='<div class="achievement-summary"><div><strong>'+counts.rifts+'</strong><span>RIFTS POSTED</span></div><div><strong>'+counts.unravels+'</strong><span>UNRAVELS POSTED</span></div><div><strong>'+earned.length+'/'+RIFT_ACHIEVEMENTS.length+'</strong><span>BADGES EARNED</span></div></div><div class="achievement-grid">'+RIFT_ACHIEVEMENTS.map(a=>{const n=a.type==='rifts'?counts.rifts:counts.unravels,done=n>=a.goal,featuredNow=featured.includes(a.id),hidden=a.secret&&!done;return '<article class="achievement-tile '+(done?'earned':'locked')+(a.secret?' secret-achievement':'')+'"><div class="achievement-icon">'+(hidden?'❔':a.icon)+'</div><div class="eyebrow">'+(done?'UNLOCKED':hidden?'SECRET MILESTONE':'LOCKED')+'</div><h3>'+(hidden?'???':a.name)+'</h3><p>'+(hidden?'A hidden achievement. Keep creating.':a.desc)+'</p><div class="achievement-progress">'+(hidden?'???':Math.min(n,a.goal).toLocaleString()+' / '+a.goal.toLocaleString())+'</div>'+(done?'<button class="social-button" onclick="toggleFeaturedAchievement(\''+a.id+'\',\''+currentRiftUser.id+'\')">'+(featuredNow?'★ Featured':'☆ Flex on profile')+'</button>':'')+'</article>'}).join('')+'</div>';
 }
 async function loadReputationPage(){
  const box=document.getElementById('reputationPage');if(!box)return;
