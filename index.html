@@ -88,6 +88,9 @@ main{padding:50px 0 90px}.hero{padding:78px 0 90px;gap:70px}.hero h1{font-size:c
 .message-bubble{max-width:min(82%,560px);padding:11px 14px;border:1px solid #ffffff18;border-radius:15px;background:#ffffff08;align-self:flex-start;overflow-wrap:anywhere;white-space:pre-wrap}
 .message-bubble.mine{align-self:flex-end;background:#a78bfa1c;border-color:#a78bfa55}
 .message-bubble small{display:block;color:#aaa4b8;font-size:10px;margin-top:5px}
+.message-tools,.message-reactions,.rift-emoji-reactions{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.message-tools .social-button,.message-reactions .social-button,.rift-emoji-reactions .social-button{padding:5px 8px;font-size:11px}
+.rift-emoji-reactions{width:100%;padding-top:8px;border-top:1px solid #ffffff14}
 .social-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0}
 .social-button{background:#ffffff08;border:1px solid #ffffff1c;color:#dcd6e9;border-radius:10px;padding:8px 12px;font-size:12px}
 .social-button:hover{border-color:#a78bfa;color:#fff}
@@ -969,10 +972,10 @@ async function loadMessageCenter(){
   box.innerHTML=(data||[]).map(x=>{const u=map[x.blocked_id]||{};return '<div class="message-row"><div><strong>'+escapeHtml(u.display_name||u.username||'RIFT user')+'</strong><div class="small muted">@'+escapeHtml(u.username||'unknown')+'</div></div><button class="social-button" onclick="unblockRiftUser(\''+x.blocked_id+'\')">Unblock</button></div>'}).join('');
   return;
  }
- const filter=riftMessageTab==='sent'?'sender_id.eq.'+currentRiftUser.id:'recipient_id.eq.'+currentRiftUser.id;
- let requestQuery=supabaseClient.from('message_requests').select('id,sender_id,recipient_id,initial_message,status,created_at').or(filter);
- if(riftMessageTab==='requests')requestQuery=requestQuery.eq('status','pending');
- else if(riftMessageTab==='inbox')requestQuery=requestQuery.eq('status','accepted');
+ let requestQuery=supabaseClient.from('message_requests').select('id,sender_id,recipient_id,initial_message,status,created_at');
+ if(riftMessageTab==='sent')requestQuery=requestQuery.eq('sender_id',currentRiftUser.id);
+ else if(riftMessageTab==='requests')requestQuery=requestQuery.eq('recipient_id',currentRiftUser.id).eq('status','pending');
+ else requestQuery=requestQuery.or('sender_id.eq.'+currentRiftUser.id+',recipient_id.eq.'+currentRiftUser.id).eq('status','accepted');
  const {data,error}=await requestQuery.order('created_at',{ascending:false}).limit(100);
  if(error){box.textContent='Could not load messages: '+error.message;return}
  const rows=data||[];
@@ -1018,9 +1021,38 @@ async function loadConversationMessages(){
   supabaseClient.from('direct_messages').select('id,sender_id,body,created_at').eq('request_id',activeConversationId).order('created_at',{ascending:true}).limit(200)
  ]);
  if(error||requestError||!request||request.status!=='accepted'){box.innerHTML='<div class="empty">Could not load messages. The conversation may be unavailable or blocked.</div>';return}
+ const messages=data||[],ids=messages.map(m=>m.id);let reactionRows=[];
+ if(ids.length){const rr=await supabaseClient.from('direct_message_reactions').select('message_id,user_id,emoji').in('message_id',ids);if(rr.error){box.innerHTML='<div class="notice">Could not load message reactions.</div>';return}reactionRows=rr.data||[]}
+ const reactionsFor=id=>{const rs=reactionRows.filter(x=>x.message_id===id),counts={};rs.forEach(x=>counts[x.emoji]=(counts[x.emoji]||0)+1);return '<div class="message-reactions">'+['❤️','😂','😮','😢','👍','🔥'].map(e=>'<button class="social-button '+(rs.some(x=>x.user_id===currentRiftUser.id&&x.emoji===e)?'liked':'')+'" onclick="toggleMessageReaction(\''+id+'\',\''+e+'\')">'+e+(counts[e]?' '+counts[e]:'')+'</button>').join('')+'</div>'};
  const intro='<div class="message-bubble '+(request.sender_id===currentRiftUser.id?'mine':'')+'">'+escapeHtml(request.initial_message)+'<small>Original message request · '+new Date(request.created_at).toLocaleString()+'</small></div>';
- box.innerHTML=intro+(data||[]).map(m=>'<div class="message-bubble '+(m.sender_id===currentRiftUser.id?'mine':'')+'">'+escapeHtml(m.body)+'<small>'+new Date(m.created_at).toLocaleString()+'</small></div>').join('');
+ box.innerHTML=intro+messages.map(m=>'<div class="message-bubble '+(m.sender_id===currentRiftUser.id?'mine':'')+'">'+escapeHtml(m.body)+'<small>'+new Date(m.created_at).toLocaleString()+'</small><div class="message-tools"><button class="social-button" onclick="replyToDirectMessage(\''+m.id+'\',\''+encodeURIComponent(m.body)+'\')">↩ Reply</button><button class="social-button" onclick="forwardDirectMessage(\''+m.id+'\')">↗ Forward</button></div>'+reactionsFor(m.id)+'</div>').join('');
  box.scrollTop=box.scrollHeight;
+}
+async function toggleMessageReaction(messageId,emoji){
+ if(!currentRiftUser)return toast('Sign in to react.');
+ const {data:mine,error}=await supabaseClient.from('direct_message_reactions').select('message_id').eq('message_id',messageId).eq('user_id',currentRiftUser.id).eq('emoji',emoji).maybeSingle();
+ if(error){riftSocialError(error,'Could not check reaction');return}
+ const result=mine?await supabaseClient.from('direct_message_reactions').delete().eq('message_id',messageId).eq('user_id',currentRiftUser.id).eq('emoji',emoji):await supabaseClient.from('direct_message_reactions').insert({message_id:messageId,user_id:currentRiftUser.id,emoji});
+ if(result.error){riftSocialError(result.error,'Could not react');return}await loadConversationMessages();
+}
+function replyToDirectMessage(messageId,encodedBody){
+ const body=decodeURIComponent(encodedBody||'').slice(0,240),input=document.getElementById('directMessageText');
+ input.value='↩ Replying to: '+body+'\\n\\n';input.focus();input.setSelectionRange(input.value.length,input.value.length);
+}
+async function forwardDirectMessage(messageId){
+ if(!currentRiftUser)return toast('Sign in to forward messages.');
+ const {data:message,error:me}=await supabaseClient.from('direct_messages').select('body').eq('id',messageId).maybeSingle();
+ if(me||!message)return toast('Could not load that message.');
+ const {data:chats,error}=await supabaseClient.from('message_requests').select('id,sender_id,recipient_id').eq('status','accepted').or('sender_id.eq.'+currentRiftUser.id+',recipient_id.eq.'+currentRiftUser.id).order('created_at',{ascending:false}).limit(50);
+ if(error){riftSocialError(error,'Could not load chats');return}
+ const choices=[...new Map((chats||[]).map(c=>[c.sender_id===currentRiftUser.id?c.recipient_id:c.sender_id,{c,other:c.sender_id===currentRiftUser.id?c.recipient_id:c.sender_id}])).values()];
+ if(!choices.length)return toast('You need another accepted chat to forward this to.');
+ const ids=choices.map(x=>x.other),{data:users}=await supabaseClient.from('profiles').select('id,username').in('id',ids),names=Object.fromEntries((users||[]).map(u=>[u.id,u.username]));
+ const answer=prompt('Forward to which chat?\\n'+choices.map((x,i)=>(i+1)+'. @'+(names[x.other]||'RIFT user')).join('\\n')+'\\nEnter a number:');
+ if(answer===null)return;const n=Number(answer)-1;if(!Number.isInteger(n)||!choices[n])return toast('That chat number is not valid.');
+ const {error:sendError}=await supabaseClient.from('direct_messages').insert({request_id:choices[n].c.id,sender_id:currentRiftUser.id,body:'↗ Forwarded message\\n'+message.body});
+ if(sendError){riftSocialError(sendError,'Could not forward message');return}toast('Message forwarded.');
+ if(activeConversationId===choices[n].c.id)await loadConversationMessages();
 }
 async function sendDirectMessage(){
  if(!activeConversationId||!currentRiftUser)return;
@@ -1084,9 +1116,9 @@ window.openRift=function(id,from){
  const r=findRift(id);if(!r||!sharedRifts.some(x=>x.id===String(id)))return;
  const preview=document.querySelector('#riftView .rift-preview');if(!preview)return;
  const actions=document.createElement('div');actions.className='social-actions';actions.id='riftLikeActions';
- actions.innerHTML='<button id="riftLikeButton" class="social-button" onclick="toggleRiftLike(\''+id+'\')">♡ Like</button><span class="small muted" id="riftLikeCount">Loading likes…</span><button class="social-button" onclick="openRiftReport(\'rift\',\''+id+'\',null,\'RIFT post\')">Report</button>';
+ actions.innerHTML='<button id="riftLikeButton" class="social-button" onclick="toggleRiftLike(\\''+id+'\\')">♡ Like</button><span class="small muted" id="riftLikeCount">Loading likes…</span><button class="social-button" onclick="openRiftReport(\\'rift\\',\\''+id+'\\',null,\\'RIFT post\\')">Report</button><div id="riftEmojiReactions" class="rift-emoji-reactions"><span class="small muted">Loading reactions…</span></div>';
  const play=preview.querySelector('#playArea');if(play)preview.insertBefore(actions,play);else preview.appendChild(actions);
- loadRiftLikeState(id);
+ loadRiftLikeState(id);loadRiftReactionState(id);
 };
 async function loadRiftLikeState(riftId){
  const countEl=document.getElementById('riftLikeCount'),button=document.getElementById('riftLikeButton');if(!countEl||!button)return;
@@ -1096,6 +1128,24 @@ async function loadRiftLikeState(riftId){
  ]);
  if(error){countEl.textContent='Likes unavailable';return}
  countEl.textContent=(count||0)+' likes';button.classList.toggle('liked',!!mine);button.textContent=mine?'♥ Liked':'♡ Like';
+}
+async function loadRiftReactionState(riftId){
+ const box=document.getElementById('riftEmojiReactions');if(!box)return;
+ const {data,error}=await supabaseClient.from('rift_reactions').select('user_id,emoji').eq('rift_id',riftId);
+ if(error){box.textContent='Reactions unavailable';return}
+ const rows=data||[],counts={};rows.forEach(x=>counts[x.emoji]=(counts[x.emoji]||0)+1);
+ box.innerHTML='<span class="small muted">React:</span> '+['❤️','😂','😮','😢','👍','🔥'].map(e=>'<button class="social-button '+(rows.some(x=>x.user_id===currentRiftUser?.id&&x.emoji===e)?'liked':'')+'" onclick="toggleRiftEmojiReaction(\''+riftId+'\',\''+e+'\')">'+e+(counts[e]?' '+counts[e]:'')+'</button>').join('');
+}
+async function toggleRiftEmojiReaction(riftId,emoji){
+ if(!currentRiftUser){toast('Sign in to react to Rifts.');openWelcomeAuth('signin');return}
+ const {data:mine,error}=await supabaseClient.from('rift_reactions').select('emoji').eq('rift_id',riftId).eq('user_id',currentRiftUser.id).maybeSingle();
+ if(error){riftSocialError(error,'Could not check reaction');return}
+ if(mine?.emoji===emoji){const {error:e}=await supabaseClient.from('rift_reactions').delete().eq('rift_id',riftId).eq('user_id',currentRiftUser.id);if(e){riftSocialError(e,'Could not remove reaction');return}}
+ else{
+  if(mine){const {error:e}=await supabaseClient.from('rift_reactions').delete().eq('rift_id',riftId).eq('user_id',currentRiftUser.id);if(e){riftSocialError(e,'Could not change reaction');return}}
+  const {error:e}=await supabaseClient.from('rift_reactions').insert({rift_id:riftId,user_id:currentRiftUser.id,emoji});if(e){riftSocialError(e,'Could not add reaction');return}
+ }
+ await loadRiftReactionState(riftId);
 }
 async function toggleRiftLike(riftId){
  if(!currentRiftUser){toast('Sign in to like Rifts.');openWelcomeAuth('signin');return}
