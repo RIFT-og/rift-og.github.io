@@ -855,7 +855,7 @@ async function viewRiftProfile(userId,targetId='publicProfile'){
  const isOwn=currentRiftUser?.id===userId;
  const initials=(user.display_name||user.username||'R').trim().slice(0,1).toUpperCase();
  const bannerImage=user.banner_url?'<img class="identity-cover-image" src="'+escapeHtml(user.banner_url)+'" alt="">':'';
- const bannerControls=isOwn?'<button class="identity-banner-edit" type="button" onclick="document.getElementById(\'riftBannerFile\').click()">✎ Edit banner</button><input id="riftBannerFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden onchange="uploadRiftBanner(event,\''+userId+'\',\''+targetId+'\')">':'';
+ const bannerControls=isOwn?'<button class="identity-banner-edit" type="button" onclick="document.getElementById(\'riftBannerFile\').click()">✎ Edit banner</button>'+(user.banner_url?'<button class="identity-banner-edit" type="button" onclick="removeRiftBanner(\''+userId+'\',\''+targetId+'\',this)">Remove banner</button>':'')+'<input id="riftBannerFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden onchange="uploadRiftBanner(event,\''+userId+'\',\''+targetId+'\')">':'';
  out.innerHTML=`<div class="card public-profile-card rift-identity-card"><div class="identity-cover">${bannerImage}<div class="identity-orbit orbit-one"></div><div class="identity-orbit orbit-two"></div><span class="identity-mark">RIFT<span>✦</span></span><span class="identity-cover-caption">A SPACE FOR YOUR THOUGHTS</span></div><div class="identity-main"><div class="identity-avatar-wrap"><div class="avatar identity-avatar">${avatarMarkup(user.avatar_url,user.username)}</div></div><div class="identity-actions">${pact}${bannerControls}</div><div class="identity-name-row"><div><div class="eyebrow">${isOwn?'YOUR RIFT IDENTITY':'RIFT IDENTITY'}</div><h2 class="profile-name">${escapeHtml(user.display_name||user.username)}</h2><div class="muted">@${escapeHtml(user.username)}</div></div><span class="identity-seal">✦ RIFT</span></div><p class="profile-bio">${escapeHtml(user.bio||'A new voice in the RIFT universe.')}</p><div class="identity-stats"><div><strong>${riftRows.length}</strong><span>RIFTS</span></div><div><strong>${allUnravels.length}</strong><span>UNRAVELS</span></div><div><strong>${outgoingCount||0}</strong><span>PACTING</span></div><div><strong>${incomingCount||0}</strong><span>PACTED BY</span></div></div>${tabs}<div class="profile-section active" data-profile-section="rifts">${riftMarkup}</div><div class="profile-section" data-profile-section="unravels">${unravelMarkup}</div></div></div>`;
  if(targetId==='publicProfile')out.scrollIntoView({behavior:'smooth',block:'start'});out.querySelectorAll('[data-open]').forEach(el=>el.addEventListener('click',()=>openRift(el.dataset.open,targetId==='myProfile'?'profile':'explore')));
 }
@@ -873,6 +873,16 @@ async function uploadRiftBanner(event,userId,targetId='publicProfile'){
  const {error}=await supabaseClient.from('profiles').update({banner_url}).eq('id',userId);
  if(error){if(button){button.disabled=false;button.textContent='✎ Edit banner'}return toast('Banner uploaded, but profile could not be updated: '+error.message)}
  toast('Banner updated.');await viewRiftProfile(userId,targetId);
+}
+async function removeRiftBanner(userId,targetId='publicProfile',button){
+ if(!currentRiftUser||currentRiftUser.id!==userId)return toast('Only the profile owner can remove this banner.');
+ if(!confirm('Remove your profile banner?'))return;
+ if(button){button.disabled=true;button.textContent='Removing…'}
+ const {error:storageError}=await supabaseClient.storage.from('rift-avatars').remove([userId+'/banner']);
+ if(storageError){if(button){button.disabled=false;button.textContent='Remove banner'}return toast('Could not remove banner: '+storageError.message)}
+ const {error}=await supabaseClient.from('profiles').update({banner_url:null}).eq('id',userId);
+ if(error){if(button){button.disabled=false;button.textContent='Remove banner'}return toast('Banner file removed, but profile could not be updated: '+error.message)}
+ toast('Banner removed.');await viewRiftProfile(userId,targetId);
 }
 function switchProfileTab(btn,tab){const root=btn.closest('.public-profile-card');if(!root)return;root.querySelectorAll('[data-profile-tab]').forEach(b=>b.classList.toggle('active',b===btn));root.querySelectorAll('[data-profile-section]').forEach(s=>s.classList.toggle('active',s.dataset.profileSection===tab));}
 async function togglePact(target,already){if(!currentRiftUser){toast('Continue with Google to use PACT.');openWelcomeAuth('signin');return}if(already){const {error}=await supabaseClient.from('pacts').delete().eq('from_user',currentRiftUser.id).eq('to_user',target);if(error)return toast(error.message);toast('PACT removed.')}else{const {error}=await supabaseClient.from('pacts').insert({from_user:currentRiftUser.id,to_user:target});if(error)return toast(error.message);toast('PACT added.')}viewRiftProfile(target)}
