@@ -904,7 +904,7 @@ window.openRift=function(id,from){
  const r=findRift(id);if(!r||!sharedRifts.some(x=>x.id===String(id)))return;
  const preview=document.querySelector('#riftView .rift-preview');if(!preview)return;
  const actions=document.createElement('div');actions.className='social-actions';actions.id='riftLikeActions';
- actions.innerHTML='<button id="riftLikeButton" class="social-button" onclick="toggleRiftLike(\''+id+'\')">♡ Like</button><span class="small muted" id="riftLikeCount">Loading likes…</span>';
+ actions.innerHTML='<button id="riftLikeButton" class="social-button" onclick="toggleRiftLike(\''+id+'\')">♡ Like</button><span class="small muted" id="riftLikeCount">Loading likes…</span><button class="social-button" onclick="openRiftReport(\'rift\',\''+id+'\',null,\'RIFT post\')">Report</button>';
  const play=preview.querySelector('#playArea');if(play)preview.insertBefore(actions,play);else preview.appendChild(actions);
  loadRiftLikeState(id);
 };
