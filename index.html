@@ -198,6 +198,7 @@ main{margin-left:248px;padding:48px clamp(24px,4vw,64px) 90px;min-height:100vh;b
   <button class="ghost" id="feedForYou" type="button" onclick="setExploreMode('foryou')">For You</button>
   <button class="ghost" id="feedTrending" type="button" onclick="setExploreMode('trending')">Trending · 7 days</button>
  </div>
+ <div class="formgrid" style="margin:12px 0"><input id="riftSearch" class="field" placeholder="Search Rifts, topics or creators…" oninput="renderExplore()" aria-label="Search Rifts"><select id="riftCategory" class="field" onchange="renderExplore()" aria-label="Filter by topic"><option value="">All topics</option><option>Life</option><option>Imagination</option><option>Opinions</option><option>Would You Rather</option><option>Stories</option><option>Pop Culture</option><option>Deep Thoughts</option><option>Random</option></select><button class="ghost" type="button" onclick="refreshExplore()">↻ Refresh</button></div>
  <p id="feedDescription" class="notice">Recently published community Rifts.</p>
  <div id="exploreList" class="grid"></div>
 </section>
@@ -341,6 +342,18 @@ const sampleRifts=[
  {id:'s4',q:'Which would you keep forever?',creator:'RIFT team',color:'blue',format:'thisorthat',
   options:['A window seat','A midnight snack'],
   rules:[{k:'window',r:'You like watching the world go by.'},{k:'snack',r:'Respect. Midnight is when the best ideas arrive.'}]}
+ {id:'s5',q:'What is a tiny thing that can instantly make a bad day better?',creator:'Mika',color:'pink',format:'text',topic:'Life',rules:[],fallback:'Honestly, the small things deserve more credit.'},
+ {id:'s6',q:'You get one extra hour every day, but it has to be used at the same time. When are you taking it?',creator:'noah.jpg',color:'blue',format:'text',topic:'Opinions',rules:[],fallback:'That hour is officially yours.'},
+ {id:'s7',q:'Which fictional character would be the funniest person to get stuck in an airport with?',creator:'pixeltoast',color:'mint',format:'text',topic:'Pop Culture',rules:[],fallback:'That would either be iconic or a complete disaster.'},
+ {id:'s8',q:'Would you rather know the full story behind every abandoned building or every old photograph?',creator:'Ari',color:'violet',format:'thisorthat',topic:'Would You Rather',options:['Abandoned buildings','Old photographs'],rules:[],fallback:'Both choices would send me down a rabbit hole.'},
+ {id:'s9',q:'What is something everyone seems to love that you just do not get?',creator:'sundaybrain',color:'pink',format:'text',topic:'Opinions',rules:[],fallback:'Fair enough. Different brains, different settings.'},
+ {id:'s10',q:'If your current life had a loading screen tip, what would it say?',creator:'jayden',color:'blue',format:'text',topic:'Stories',rules:[],fallback:'That loading screen is a little too accurate.'},
+ {id:'s11',q:'You can instantly become really good at one oddly specific skill. What are you picking?',creator:'mossy',color:'mint',format:'text',topic:'Imagination',rules:[],fallback:'A niche superpower is still a superpower.'},
+ {id:'s12',q:'Which sound would you keep if the world went completely quiet?',creator:'lena',color:'violet',format:'text',topic:'Deep Thoughts',rules:[],fallback:'That sound would mean a lot.'},
+ {id:'s13',q:'What is the most elite snack combination that sounds wrong but works?',creator:'crumbs',color:'pink',format:'text',topic:'Random',rules:[],fallback:'I am willing to hear the argument.'},
+ {id:'s14',q:'If you could revisit one ordinary day from your past, which one comes to mind?',creator:'kai',color:'blue',format:'text',topic:'Life',rules:[],fallback:'Sometimes ordinary days turn out to be the ones we miss.'},
+ {id:'s15',q:'Which would be harder to give up for a month: music, games, or short videos?',creator:'orbit',color:'mint',format:'choice',topic:'Opinions',options:['Music','Games','Short videos'],rules:[],fallback:'That is a tough one.'},
+ {id:'s16',q:'What is a hill you will happily die on, even if nobody agrees?',creator:'mira',color:'violet',format:'text',topic:'Opinions',rules:[],fallback:'The floor is yours. Defend your hill.'},
 ];
 const colors={violet:['#2c2043','#b18cff'],pink:['#402036','#f08acb'],mint:['#183a35','#8ce6cf'],blue:['#1b2d49','#85baff']};
 const FORMATS={text:'Open text',choice:'Multiple choice',thisorthat:'This or that'};
@@ -496,9 +509,17 @@ function renderExplore(){
  if(forYou)forYou.className=exploreMode==='foryou'?'primary':'ghost';
  if(trending)trending.className=exploreMode==='trending'?'primary':'ghost';
  if(desc)desc.textContent=exploreMode==='trending'?'Ranked by shared views + answers from the last 7 days. Answers count 3×.':exploreMode==='foryou'?'Based on the topics in Rifts you have answered on this browser, with community activity as a backup signal.':'Recently published community Rifts.';
- const sorted=exploreMode==='trending'?all.slice().sort((a,b)=>activityFor(b).score-activityFor(a).score||String(b.id).localeCompare(String(a.id))):exploreMode==='foryou'?personalizedRifts(all):all;
+ const sortedBase=exploreMode==='trending'?all.slice().sort((a,b)=>activityFor(b).score-activityFor(a).score||String(b.id).localeCompare(String(a.id))):exploreMode==='foryou'?personalizedRifts(all):all;
+ const query=(document.getElementById('riftSearch')?.value||'').trim().toLowerCase();
+ const category=document.getElementById('riftCategory')?.value||'';
+ const sorted=sortedBase.filter(r=>(!category||r.topic===category)&&(!query||[r.q,r.creator,r.topic,r.context].join(' ').toLowerCase().includes(query)));
  const forYouHint=exploreMode==='foryou'&&!Object.keys(getAnswers()).length?'<div class="notice" style="grid-column:1/-1">Your feed will get more personal as you answer Rifts. For now, community activity helps shape these picks.</div>':'';
  list.innerHTML=status+forYouHint+(sorted.map(r=>cardMarkup(r,false)).join('')||'<div class="empty">No Rifts yet. Create the first one.</div>');
+}
+async function refreshExplore(){
+ const button=document.querySelector('#explore .formgrid button');if(button){button.disabled=true;button.textContent='Refreshing…'}
+ await Promise.all([loadSharedRifts(),loadSharedActivity()]);renderExplore();
+ if(button){button.disabled=false;button.textContent='↻ Refresh'}
 }
 function renderMine(){const root=document.getElementById('myRifts');if(!root)return;const all=getMine();root.innerHTML=all.length?all.map(r=>cardMarkup(r,true)).join(''):'<div class="empty">You have not created a RIFT yet.<br><button class="primary" style="margin-top:15px" onclick="show(\'create\')">Create your first RIFT</button></div>'}
 function deleteRift(id){
@@ -1093,6 +1114,7 @@ async function deleteUnravelComment(commentId,riftId){
  if(error){riftSocialError(error,'Could not delete comment');return}
  loadRiftUnravels(riftId);
 }
+setInterval(()=>{const explore=document.getElementById('explore');if(explore?.classList.contains('active'))refreshExplore()},180000);
 document.addEventListener('DOMContentLoaded',()=>{loadMessageCenter()});
 const oldShow=window.show;
 window.show=function(name){oldShow(name);if(name==='messages')loadMessageCenter()};
