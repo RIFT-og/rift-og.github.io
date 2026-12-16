@@ -64,6 +64,31 @@ main{padding:50px 0 90px}.hero{padding:78px 0 90px;gap:70px}.hero h1{font-size:c
 .daily-meta{display:flex;gap:8px;flex-wrap:wrap}.daily-response{padding:14px 0;border-bottom:1px solid #ffffff12}.daily-response:last-child{border-bottom:0}
 .play-submit{margin-top:14px}.play-result{white-space:pre-wrap;line-height:1.6}
 @media(max-width:600px){.profile-tabs button{flex:1;padding:10px 8px;font-size:12px}.unravel-card{padding:15px}}
+
+/* RIFT social interaction layer */
+.message-composer,.report-composer,.conversation-panel{border:1px solid #a78bfa44;background:#0d0c14;border-radius:16px;padding:18px;margin:14px 0}
+.message-composer[hidden],.report-composer[hidden],.conversation-panel[hidden]{display:none}
+.message-tab.active{background:#a78bfa22;border-color:#a78bfa88;color:#fff}
+.message-row{padding:14px 0;border-bottom:1px solid #ffffff12;display:flex;justify-content:space-between;gap:12px;align-items:center}
+.message-row:last-child{border-bottom:0}
+.message-row p{margin:5px 0;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+.conversation-messages{max-height:360px;overflow:auto;display:flex;flex-direction:column;gap:9px;padding:12px 0;margin:10px 0}
+.message-bubble{max-width:min(82%,560px);padding:11px 14px;border:1px solid #ffffff18;border-radius:15px;background:#ffffff08;align-self:flex-start;overflow-wrap:anywhere;white-space:pre-wrap}
+.message-bubble.mine{align-self:flex-end;background:#a78bfa1c;border-color:#a78bfa55}
+.message-bubble small{display:block;color:#aaa4b8;font-size:10px;margin-top:5px}
+.social-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0}
+.social-button{background:#ffffff08;border:1px solid #ffffff1c;color:#dcd6e9;border-radius:10px;padding:8px 12px;font-size:12px}
+.social-button:hover{border-color:#a78bfa;color:#fff}
+.social-button.liked{border-color:#f08acb;color:#ffc2e8;background:#f08acb12}
+.comment-list{margin:10px 0 0 12px;padding-left:12px;border-left:1px solid #ffffff18}
+.comment-item{font-size:12px;color:#d4cedf;margin:7px 0;overflow-wrap:anywhere}
+.comment-item .muted{font-size:10px}
+.comment-form{display:flex;gap:8px;align-items:flex-end;margin-top:10px}
+.comment-form textarea{min-height:42px;max-height:100px}
+.unravel-card .social-actions{margin:9px 0}
+.unravel-card .social-actions button{padding:6px 10px}
+button:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:600px){.message-row{align-items:flex-start;flex-direction:column}.message-row .row{width:100%}.comment-form{flex-direction:column;align-items:stretch}.message-composer,.report-composer,.conversation-panel{padding:14px}}
 </style>
 </head>
 <body>
@@ -178,6 +203,25 @@ main{padding:50px 0 90px}.hero{padding:78px 0 90px;gap:70px}.hero h1{font-size:c
  <div class="card" style="max-width:760px;margin-top:24px">
   <label for="userSearch">Search by username</label><input id="userSearch" class="field" maxlength="20" placeholder="Type a username…" onkeydown="if(event.key==='Enter')searchRiftUsers()">
   <button class="primary" style="margin-top:12px" onclick="searchRiftUsers()">Search people ↗</button><div id="userResults" style="margin-top:14px"></div>
+ </div>
+ <div class="card" id="riftMessages" style="max-width:900px;margin-top:24px">
+  <div class="section-title" style="margin-top:0"><div><div class="eyebrow">PRIVATE SPACE</div><h2>Messages</h2><p class="muted">Message requests keep your inbox in your control.</p></div><button class="ghost" onclick="loadMessageCenter()">Refresh ↻</button></div>
+  <div class="row" style="margin:12px 0 18px"><button class="ghost message-tab active" data-message-tab="inbox" onclick="setMessageTab('inbox')">Inbox</button><button class="ghost message-tab" data-message-tab="sent" onclick="setMessageTab('sent')">Sent</button><button class="ghost message-tab" data-message-tab="blocked" onclick="setMessageTab('blocked')">Blocked</button></div>
+  <div id="messageComposer" class="message-composer" hidden>
+   <div class="eyebrow">NEW MESSAGE REQUEST</div><h3 id="messageComposerTitle">Message someone</h3><input id="messageRecipient" type="hidden"><textarea id="messageRequestText" class="field" maxlength="1000" placeholder="Write a short introduction…"></textarea><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="ghost" onclick="closeMessageComposer()">Cancel</button><button class="primary" onclick="sendMessageRequest()">Send request ↗</button></div>
+  </div>
+  <div id="messageList"><div class="empty">Sign in to view your messages.</div></div>
+  <div id="conversationPanel" class="conversation-panel" hidden>
+   <div class="row" style="justify-content:space-between"><div><div class="eyebrow">PRIVATE CONVERSATION</div><h3 id="conversationTitle">Messages</h3></div><button class="ghost" onclick="closeConversation()">Close</button></div>
+   <div id="conversationMessages" class="conversation-messages"></div>
+   <div class="row" style="align-items:flex-end"><textarea id="directMessageText" class="field" maxlength="4000" rows="2" placeholder="Write a message…"></textarea><button class="primary" onclick="sendDirectMessage()">Send</button></div>
+  </div>
+ </div>
+ <div id="reportComposer" class="card report-composer" style="max-width:900px;margin-top:18px" hidden>
+  <div class="eyebrow">COMMUNITY SAFETY</div><h3>Report content or an account</h3><p class="muted" id="reportTargetLabel">Reports are private and reviewed by the RIFT team.</p>
+  <label for="reportReason">Reason</label><select id="reportReason" class="field"><option value="spam">Spam</option><option value="harassment">Harassment</option><option value="inappropriate">Inappropriate content</option><option value="impersonation">Impersonation</option><option value="other">Other</option></select>
+  <label for="reportDetails">Additional details (optional)</label><textarea id="reportDetails" class="field" maxlength="1000" placeholder="Tell us a little more…"></textarea>
+  <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="ghost" onclick="closeReportComposer()">Cancel</button><button class="primary" onclick="submitRiftReport()">Submit report</button></div>
  </div>
  <div id="publicProfile" style="margin-top:24px"></div>
 </section>
@@ -695,5 +739,237 @@ document.getElementById('dailyAnswer').addEventListener('input',e=>document.getE
 /* ============ Start ============ */
 addRule('','');onFormatChange();renderExplore();
 (async()=>{await loadSharedRifts();await loadSharedActivity();renderExplore();if(supabaseClient){const {data:{session},error}=await supabaseClient.auth.getSession();if(error)console.warn('Auth session initialization:',error.message);if(session){await refreshRiftUser();}else{await refreshRiftUser();}supabaseClient.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_IN'||event==='TOKEN_REFRESHED'||event==='SIGNED_OUT')setTimeout(refreshRiftUser,0);});}else{document.getElementById('welcomeScreen').classList.remove('hidden');}})();
+</script>
+
+<script>
+/* ============ RIFT social features ============ */
+let riftMessageTab='inbox';
+let activeConversationId=null;
+let activeConversationName='';
+let activeReportTarget=null;
+const riftBaseViewProfile=window.viewRiftProfile;
+const riftBaseOpenRift=window.openRift;
+
+function riftSocialError(error,fallback){
+ console.error(fallback,error);
+ toast(fallback+': '+(error&&error.message?error.message:'Please try again.'));
+}
+function setMessageTab(tab){
+ riftMessageTab=['sent','blocked'].includes(tab)?tab:'inbox';
+ document.querySelectorAll('[data-message-tab]').forEach(b=>b.classList.toggle('active',b.dataset.messageTab===riftMessageTab));
+ loadMessageCenter();
+}
+function openMessageComposer(userId,username){
+ if(!currentRiftUser){toast('Sign in with Google to send a message request.');openWelcomeAuth('signin');return}
+ if(userId===currentRiftUser.id){toast('You cannot message yourself.');return}
+ document.getElementById('messageRecipient').value=userId;
+ document.getElementById('messageComposerTitle').textContent='Message @'+username;
+ document.getElementById('messageRequestText').value='';
+ document.getElementById('messageComposer').hidden=false;
+ document.getElementById('messageComposer').scrollIntoView({behavior:'smooth',block:'center'});
+}
+function closeMessageComposer(){document.getElementById('messageComposer').hidden=true}
+async function sendMessageRequest(){
+ if(!currentRiftUser)return toast('Sign in to send a message request.');
+ const recipient=document.getElementById('messageRecipient').value;
+ const body=document.getElementById('messageRequestText').value.trim();
+ if(!recipient||recipient===currentRiftUser.id)return toast('Choose another RIFT user first.');
+ if(body.length<1||body.length>1000)return toast('Write a message of up to 1,000 characters.');
+ const btn=document.querySelector('#messageComposer button.primary');btn.disabled=true;
+ const {error}=await supabaseClient.from('message_requests').insert({sender_id:currentRiftUser.id,recipient_id:recipient,initial_message:body,status:'pending'});
+ btn.disabled=false;
+ if(error){toast(error.code==='23505'?'A request to this account already exists.':'Could not send request: '+error.message);return}
+ closeMessageComposer();toast('Message request sent.');setMessageTab('sent');
+}
+async function loadMessageCenter(){
+ const box=document.getElementById('messageList');if(!box)return;
+ if(!currentRiftUser){box.innerHTML='<div class="empty">Sign in with Google to use private messages.</div>';return}
+ box.innerHTML='<div class="empty">Loading messages…</div>';
+ if(riftMessageTab==='blocked'){
+  const {data,error}=await supabaseClient.from('user_blocks').select('blocked_id,created_at').eq('blocker_id',currentRiftUser.id).order('created_at',{ascending:false});
+  if(error){box.textContent='Could not load blocked accounts: '+error.message;return}
+  const ids=(data||[]).map(x=>x.blocked_id);
+  if(!ids.length){box.innerHTML='<div class="empty">You have not blocked anyone.</div>';return}
+  const {data:users}=await supabaseClient.from('profiles').select('id,username,display_name,avatar_url').in('id',ids);
+  const map=Object.fromEntries((users||[]).map(x=>[x.id,x]));
+  box.innerHTML=(data||[]).map(x=>{const u=map[x.blocked_id]||{};return '<div class="message-row"><div><strong>'+escapeHtml(u.display_name||u.username||'RIFT user')+'</strong><div class="small muted">@'+escapeHtml(u.username||'unknown')+'</div></div><button class="social-button" onclick="unblockRiftUser(\''+x.blocked_id+'\')">Unblock</button></div>'}).join('');
+  return;
+ }
+ const filter=riftMessageTab==='sent'?'sender_id.eq.'+currentRiftUser.id:'recipient_id.eq.'+currentRiftUser.id;
+ const {data,error}=await supabaseClient.from('message_requests').select('id,sender_id,recipient_id,initial_message,status,created_at').or(filter).order('created_at',{ascending:false}).limit(100);
+ if(error){box.textContent='Could not load messages: '+error.message;return}
+ const rows=data||[];
+ if(!rows.length){box.innerHTML='<div class="empty">'+(riftMessageTab==='sent'?'No sent requests yet.':'No message requests or conversations yet. Search for someone to start a conversation.')+'</div>';return}
+ const ids=[...new Set(rows.map(x=>x.sender_id===currentRiftUser.id?x.recipient_id:x.sender_id))];
+ const {data:users}=await supabaseClient.from('profiles').select('id,username,display_name,avatar_url').in('id',ids);
+ const map=Object.fromEntries((users||[]).map(x=>[x.id,x]));
+ box.innerHTML=rows.map(x=>{
+  const other=x.sender_id===currentRiftUser.id?x.recipient_id:x.sender_id,u=map[other]||{},name=u.display_name||u.username||'RIFT user',incoming=x.recipient_id===currentRiftUser.id;
+  let actions='';
+  if(x.status==='pending'&&incoming)actions='<button class="social-button" onclick="respondToMessageRequest(\''+x.id+'\',\'accepted\')">Accept</button><button class="social-button" onclick="respondToMessageRequest(\''+x.id+'\',\'declined\')">Decline</button>';
+  else if(x.status==='pending'&&!incoming)actions='<span class="tag">Waiting for reply</span><button class="social-button" onclick="cancelMessageRequest(\''+x.id+'\')">Cancel</button>';
+  else if(x.status==='accepted')actions='<button class="social-button" onclick="openConversation(\''+x.id+'\',\''+escapeHtml(name).replace(/'/g,'&#39;')+'\')">Open conversation ↗</button>';
+  else actions='<span class="small muted">'+(x.status==='declined'?'Declined':'Cancelled')+'</span>';
+  return '<div class="message-row"><div style="min-width:0"><strong>'+escapeHtml(name)+'</strong><div class="small muted">@'+escapeHtml(u.username||'unknown')+' · '+escapeHtml(x.status)+'</div><p>'+(x.status==='accepted'?'Conversation accepted.':escapeHtml(x.initial_message))+'</p></div><div class="row">'+actions+'</div></div>';
+ }).join('');
+}
+async function respondToMessageRequest(id,status){
+ if(!['accepted','declined'].includes(status)||!currentRiftUser)return;
+ const {error}=await supabaseClient.from('message_requests').update({status:status}).eq('id',id).eq('recipient_id',currentRiftUser.id);
+ if(error){riftSocialError(error,'Could not update request');return}
+ toast(status==='accepted'?'Request accepted.':'Request declined.');loadMessageCenter();
+}
+async function cancelMessageRequest(id){
+ if(!currentRiftUser)return;
+ const {error}=await supabaseClient.from('message_requests').update({status:'cancelled'}).eq('id',id).eq('sender_id',currentRiftUser.id);
+ if(error){riftSocialError(error,'Could not cancel request');return}
+ toast('Request cancelled.');loadMessageCenter();
+}
+async function openConversation(id,name){
+ activeConversationId=id;activeConversationName=name;document.getElementById('conversationTitle').textContent='@'+name;
+ document.getElementById('conversationPanel').hidden=false;
+ await loadConversationMessages();
+ document.getElementById('conversationPanel').scrollIntoView({behavior:'smooth',block:'center'});
+}
+function closeConversation(){activeConversationId=null;document.getElementById('conversationPanel').hidden=true}
+async function loadConversationMessages(){
+ const box=document.getElementById('conversationMessages');if(!activeConversationId||!currentRiftUser||!box)return;
+ box.innerHTML='<div class="empty">Loading conversation…</div>';
+ const {data,error}=await supabaseClient.from('direct_messages').select('id,sender_id,body,created_at').eq('request_id',activeConversationId).order('created_at',{ascending:true}).limit(200);
+ if(error){box.innerHTML='<div class="empty">Could not load messages. The conversation may be blocked.</div>';return}
+ if(!data?.length){box.innerHTML='<div class="empty">This is the start of your conversation.</div>';return}
+ box.innerHTML=data.map(m=>'<div class="message-bubble '+(m.sender_id===currentRiftUser.id?'mine':'')+'">'+escapeHtml(m.body)+'<small>'+new Date(m.created_at).toLocaleString()+'</small></div>').join('');
+ box.scrollTop=box.scrollHeight;
+}
+async function sendDirectMessage(){
+ if(!activeConversationId||!currentRiftUser)return;
+ const input=document.getElementById('directMessageText'),body=input.value.trim();if(!body)return;
+ if(body.length>4000)return toast('Messages must be 4,000 characters or fewer.');
+ const btn=document.querySelector('#conversationPanel button.primary');btn.disabled=true;
+ const {error}=await supabaseClient.from('direct_messages').insert({request_id:activeConversationId,sender_id:currentRiftUser.id,body:body});
+ btn.disabled=false;
+ if(error){riftSocialError(error,'Message could not be sent');return}
+ input.value='';await loadConversationMessages();
+}
+async function blockRiftUser(userId,username){
+ if(!currentRiftUser)return toast('Sign in to block accounts.');
+ if(userId===currentRiftUser.id)return toast('You cannot block yourself.');
+ if(!confirm('Block @'+username+'? They will no longer be able to interact with you through RIFT messaging.'))return;
+ const {error}=await supabaseClient.from('user_blocks').insert({blocker_id:currentRiftUser.id,blocked_id:userId});
+ if(error&&error.code!=='23505'){riftSocialError(error,'Could not block account');return}
+ toast('Account blocked.');closeConversation();loadMessageCenter();
+}
+async function unblockRiftUser(userId){
+ if(!currentRiftUser)return;
+ const {error}=await supabaseClient.from('user_blocks').delete().eq('blocker_id',currentRiftUser.id).eq('blocked_id',userId);
+ if(error){riftSocialError(error,'Could not unblock account');return}
+ toast('Account unblocked.');loadMessageCenter();
+}
+function openRiftReport(targetType,targetId,reportedUserId,label){
+ if(!currentRiftUser)return toast('Sign in to report content.');
+ activeReportTarget={target_type:targetType,target_id:targetId||null,reported_user_id:reportedUserId||null};
+ document.getElementById('reportTargetLabel').textContent='Reporting: '+label+'. Reports are private.';
+ document.getElementById('reportReason').value='spam';document.getElementById('reportDetails').value='';
+ document.getElementById('reportComposer').hidden=false;
+ document.getElementById('reportComposer').scrollIntoView({behavior:'smooth',block:'center'});
+}
+function closeReportComposer(){document.getElementById('reportComposer').hidden=true;activeReportTarget=null}
+async function submitRiftReport(){
+ if(!currentRiftUser||!activeReportTarget)return;
+ const reason=document.getElementById('reportReason').value,details=document.getElementById('reportDetails').value.trim();
+ const {error}=await supabaseClient.from('user_reports').insert({reporter_id:currentRiftUser.id,reported_user_id:activeReportTarget.reported_user_id,target_type:activeReportTarget.target_type,target_id:activeReportTarget.target_id,reason:reason,details:details});
+ if(error){riftSocialError(error,'Report could not be submitted');return}
+ closeReportComposer();toast('Report submitted privately. Thank you for helping keep RIFT safe.');
+}
+async function searchRiftUsers(){
+ if(!supabaseClient)return toast('People search is unavailable.');
+ const term=document.getElementById('userSearch').value.trim().toLowerCase().replace(/^@/,'');
+ const out=document.getElementById('userResults');if(term.length<2){out.innerHTML='<div class="empty">Enter at least 2 characters.</div>';return}
+ out.innerHTML='<div class="empty">Searching…</div>';
+ const {data,error}=await supabaseClient.from('profiles').select('id,username,display_name,avatar_url').ilike('username','%'+term+'%').limit(20);
+ if(error){out.textContent='Search failed: '+error.message;return}
+ out.innerHTML=data?.length?data.map(u=>'<div class="user-result"><div class="row" style="flex-wrap:nowrap"><div class="avatar" style="width:42px;height:42px;border-radius:13px">'+avatarMarkup(u.avatar_url,u.username)+'</div><div><strong>'+escapeHtml(u.display_name||u.username)+'</strong><div class="small muted">@'+escapeHtml(u.username)+'</div></div></div><div class="row"><button class="social-button" onclick="viewRiftProfile(\''+u.id+'\')">View</button>'+(currentRiftUser&&currentRiftUser.id!==u.id?'<button class="social-button" onclick="openMessageComposer(\''+u.id+'\',\''+escapeHtml(u.username).replace(/'/g,'&#39;')+'\')">Message</button><button class="social-button" onclick="blockRiftUser(\''+u.id+'\',\''+escapeHtml(u.username).replace(/'/g,'&#39;')+'\')">Block</button><button class="social-button" onclick="openRiftReport(\'user\',null,\''+u.id+'\',\'@'+escapeHtml(u.username).replace(/'/g,'&#39;')+'\')">Report</button>':'')+'</div></div>').join(''):'<div class="empty">No matching accounts found.</div>';
+}
+window.viewRiftProfile=async function(userId,targetId){
+ await riftBaseViewProfile(userId,targetId);
+ const out=document.getElementById(targetId||'publicProfile');if(!out||!currentRiftUser||currentRiftUser.id===userId)return;
+ const name=out.querySelector('.public-profile-hero .muted')?.textContent?.replace(/^@/,'')||'RIFT user';
+ const row=document.createElement('div');row.className='social-actions';
+ row.innerHTML='<button class="social-button" onclick="openMessageComposer(\''+userId+'\',\''+escapeHtml(name).replace(/'/g,'&#39;')+'\')">Message</button><button class="social-button" onclick="blockRiftUser(\''+userId+'\',\''+escapeHtml(name).replace(/'/g,'&#39;')+'\')">Block</button><button class="social-button" onclick="openRiftReport(\'user\',null,\''+userId+'\',\'@'+escapeHtml(name).replace(/'/g,'&#39;')+'\')">Report</button>';
+ const controls=out.querySelector('.public-profile-card .row');if(controls)controls.appendChild(row);
+};
+window.openRift=function(id,from){
+ riftBaseOpenRift(id,from);
+ const r=findRift(id);if(!r||!sharedRifts.some(x=>x.id===String(id)))return;
+ const preview=document.querySelector('#riftView .rift-preview');if(!preview)return;
+ const actions=document.createElement('div');actions.className='social-actions';actions.id='riftLikeActions';
+ actions.innerHTML='<button id="riftLikeButton" class="social-button" onclick="toggleRiftLike(\''+id+'\')">♡ Like</button><span class="small muted" id="riftLikeCount">Loading likes…</span>';
+ const play=preview.querySelector('#playArea');if(play)preview.insertBefore(actions,play);else preview.appendChild(actions);
+ loadRiftLikeState(id);
+};
+async function loadRiftLikeState(riftId){
+ const countEl=document.getElementById('riftLikeCount'),button=document.getElementById('riftLikeButton');if(!countEl||!button)return;
+ const [{count,error},{data:mine}]=await Promise.all([
+  supabaseClient.from('rift_likes').select('rift_id',{count:'exact',head:true}).eq('rift_id',riftId),
+  currentRiftUser?supabaseClient.from('rift_likes').select('rift_id').eq('rift_id',riftId).eq('user_id',currentRiftUser.id).maybeSingle():Promise.resolve({data:null})
+ ]);
+ if(error){countEl.textContent='Likes unavailable';return}
+ countEl.textContent=(count||0)+' likes';button.classList.toggle('liked',!!mine);button.textContent=mine?'♥ Liked':'♡ Like';
+}
+async function toggleRiftLike(riftId){
+ if(!currentRiftUser){toast('Sign in to like Rifts.');openWelcomeAuth('signin');return}
+ const {data:mine,error:lookupError}=await supabaseClient.from('rift_likes').select('rift_id').eq('rift_id',riftId).eq('user_id',currentRiftUser.id).maybeSingle();
+ if(lookupError){riftSocialError(lookupError,'Could not check like');return}
+ const result=mine?await supabaseClient.from('rift_likes').delete().eq('rift_id',riftId).eq('user_id',currentRiftUser.id):await supabaseClient.from('rift_likes').insert({rift_id:riftId,user_id:currentRiftUser.id});
+ if(result.error){riftSocialError(result.error,'Could not update like');return}
+ await loadRiftLikeState(riftId);
+}
+window.loadRiftUnravels=async function(riftId){
+ const box=document.getElementById('riftUnravels');if(!box||!supabaseClient)return;
+ const {data:rows,error}=await supabaseClient.from('unravels').select('id,answer_text,reaction,created_at,author_id').eq('rift_id',riftId).order('created_at',{ascending:false}).limit(40);
+ if(error){box.innerHTML='<div class="notice">Community Unravels could not load right now.</div>';return}
+ if(!rows?.length){box.innerHTML='<div class="empty">No Unravels yet. Be the first to answer.</div>';return}
+ const ids=rows.map(x=>x.id),userIds=[...new Set(rows.map(x=>x.author_id))];
+ const [likes,comments,users]=await Promise.all([
+  supabaseClient.from('unravel_likes').select('unravel_id,user_id').in('unravel_id',ids).limit(5000),
+  supabaseClient.from('unravel_comments').select('id,unravel_id,author_id,body,created_at').in('unravel_id',ids).order('created_at',{ascending:true}).limit(1000),
+  supabaseClient.from('profiles').select('id,username,display_name').in('id',userIds)
+ ]);
+ const likeRows=likes.data||[],commentRows=comments.data||[],userMap=Object.fromEntries((users.data||[]).map(x=>[x.id,x]));
+ const likeCounts={},liked=new Set();likeRows.forEach(x=>{likeCounts[x.unravel_id]=(likeCounts[x.unravel_id]||0)+1;if(currentRiftUser&&x.user_id===currentRiftUser.id)liked.add(x.unravel_id)});
+ const commentUsers=[...new Set(commentRows.map(x=>x.author_id).filter(x=>!userMap[x]))];
+ let commentMap={};if(commentUsers.length){const {data}=await supabaseClient.from('profiles').select('id,username,display_name').in('id',commentUsers);(data||[]).forEach(x=>userMap[x.id]=x)}
+ commentRows.forEach(x=>(commentMap[x.unravel_id]||(commentMap[x.unravel_id]=[])).push(x));
+ box.innerHTML='<div class="section-title"><div><div class="eyebrow">COMMUNITY VOICES</div><h2>Unravels · '+rows.length+'</h2></div></div>'+rows.map(x=>{
+  const u=userMap[x.author_id]||{},commentsFor=commentMap[x.id]||[];
+  const commentsHtml=commentsFor.map(cm=>{const cu=userMap[cm.author_id]||{};return '<div class="comment-item"><strong>@'+escapeHtml(cu.username||'rift-user')+'</strong> '+escapeHtml(cm.body)+'<div class="muted">'+new Date(cm.created_at).toLocaleString()+(currentRiftUser&&cm.author_id===currentRiftUser.id?' · <button class="ghost" onclick="deleteUnravelComment(\''+cm.id+'\',\''+riftId+'\')">Delete</button>':'')+'</div></div>'}).join('');
+  return '<article class="unravel-card"><div class="small muted">@'+escapeHtml(u.username||'rift-user')+' · '+new Date(x.created_at).toLocaleDateString()+'</div><div class="unravel-answer">'+escapeHtml(x.answer_text)+'</div>'+(x.reaction?'<div class="play-note">✦ '+escapeHtml(x.reaction)+'</div>':'')+'<div class="social-actions"><button class="social-button '+(liked.has(x.id)?'liked':'')+'" onclick="toggleUnravelLike(\''+x.id+'\',\''+riftId+'\')">'+(liked.has(x.id)?'♥ Liked':'♡ Like')+'</button><span class="small muted">'+(likeCounts[x.id]||0)+' likes</span><button class="social-button" onclick="openRiftReport(\'unravel\',\''+x.id+'\',\''+x.author_id+'\',\'Unravel by @'+escapeHtml(u.username||'user')+'\')">Report</button></div><div class="comment-list">'+(commentsHtml||'<div class="small muted">No comments yet.</div>')+'</div>'+(currentRiftUser?'<div class="comment-form"><textarea id="comment-'+x.id+'" class="field" maxlength="1000" rows="2" placeholder="Add a thoughtful comment…"></textarea><button class="social-button" onclick="postUnravelComment(\''+x.id+'\',\''+riftId+'\')">Comment</button></div>':'<div class="small muted">Sign in to comment.</div>')+'</article>';
+ }).join('');
+};
+async function toggleUnravelLike(unravelId,riftId){
+ if(!currentRiftUser){toast('Sign in to like Unravels.');openWelcomeAuth('signin');return}
+ const {data:mine,error}=await supabaseClient.from('unravel_likes').select('unravel_id').eq('unravel_id',unravelId).eq('user_id',currentRiftUser.id).maybeSingle();
+ if(error){riftSocialError(error,'Could not check like');return}
+ const result=mine?await supabaseClient.from('unravel_likes').delete().eq('unravel_id',unravelId).eq('user_id',currentRiftUser.id):await supabaseClient.from('unravel_likes').insert({unravel_id:unravelId,user_id:currentRiftUser.id});
+ if(result.error){riftSocialError(result.error,'Could not update like');return}
+ loadRiftUnravels(riftId);
+}
+async function postUnravelComment(unravelId,riftId){
+ if(!currentRiftUser)return toast('Sign in to comment.');
+ const input=document.getElementById('comment-'+unravelId),body=input.value.trim();if(!body)return toast('Write a comment first.');
+ if(body.length>1000)return toast('Comments can be up to 1,000 characters.');
+ const {error}=await supabaseClient.from('unravel_comments').insert({unravel_id:unravelId,author_id:currentRiftUser.id,body:body});
+ if(error){riftSocialError(error,'Could not post comment');return}
+ loadRiftUnravels(riftId);
+}
+async function deleteUnravelComment(commentId,riftId){
+ if(!currentRiftUser||!confirm('Delete your comment?'))return;
+ const {error}=await supabaseClient.from('unravel_comments').delete().eq('id',commentId).eq('author_id',currentRiftUser.id);
+ if(error){riftSocialError(error,'Could not delete comment');return}
+ loadRiftUnravels(riftId);
+}
+document.addEventListener('DOMContentLoaded',()=>{loadMessageCenter()});
+const oldShow=window.show;
+window.show=function(name){oldShow(name);if(name==='people')loadMessageCenter()};
 </script>
 </body></html>
