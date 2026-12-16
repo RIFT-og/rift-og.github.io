@@ -199,7 +199,7 @@ const SUPABASE_URL = 'https://ljwmryydalqkicletump.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_qbmfOFLnfHnFJzZjTCMOcQ_-JifiX6h';
 const supabaseConfigured = Boolean(SUPABASE_URL.trim() && SUPABASE_PUBLISHABLE_KEY.trim());
 const supabaseClient = supabaseConfigured && window.supabase
-  ? window.supabase.createClient(SUPABASE_URL.trim(), SUPABASE_PUBLISHABLE_KEY.trim())
+  ? window.supabase.createClient(SUPABASE_URL.trim(), SUPABASE_PUBLISHABLE_KEY.trim(), { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'implicit' } })
   : null;
 let sharedRifts = [];
 let sharedLoadError = false;
@@ -558,9 +558,10 @@ function usernameEmail(username){return username.toLowerCase()+'@accounts.rift.i
 function avatarMarkup(url,username){return url?`<img src="${escapeHtml(url)}" alt="${escapeHtml(username||'RIFT')} profile picture">`:escapeHtml((username||'R').slice(0,1).toUpperCase())}
 async function refreshRiftUser(){
  if(!supabaseClient)return;
- const {data:{user},error:userError}=await supabaseClient.auth.getUser();
- if(userError){console.warn('Could not read current RIFT user:',userError.message);return;}
- currentRiftUser=user||null;
+ const {data:{session},error:sessionError}=await supabaseClient.auth.getSession();
+ if(sessionError){console.warn('Could not restore Google session:',sessionError.message);toast('Google sign-in session could not be restored: '+sessionError.message);return;}
+ const user=session?.user||null;
+ currentRiftUser=user;
  const auth=document.getElementById('authPanel'),signed=document.getElementById('signedPanel'),editor=document.getElementById('profileEditor');
  if(user){
   guestMode=false;
@@ -692,6 +693,6 @@ document.getElementById('dailyAnswer').addEventListener('input',e=>document.getE
 
 /* ============ Start ============ */
 addRule('','');onFormatChange();renderExplore();
-(async()=>{await loadSharedRifts();await loadSharedActivity();renderExplore();if(supabaseClient){await refreshRiftUser();supabaseClient.auth.onAuthStateChange(()=>setTimeout(refreshRiftUser,0));}else{document.getElementById('welcomeScreen').classList.remove('hidden');}})();
+(async()=>{await loadSharedRifts();await loadSharedActivity();renderExplore();if(supabaseClient){const {data:{session},error}=await supabaseClient.auth.getSession();if(error)console.warn('Auth session initialization:',error.message);if(session){await refreshRiftUser();}else{await refreshRiftUser();}supabaseClient.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_IN'||event==='TOKEN_REFRESHED'||event==='SIGNED_OUT')setTimeout(refreshRiftUser,0);});}else{document.getElementById('welcomeScreen').classList.remove('hidden');}})();
 </script>
 </body></html>
