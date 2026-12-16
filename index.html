@@ -212,7 +212,7 @@ main{margin-left:248px;padding:48px clamp(24px,4vw,64px) 90px;min-height:100vh;b
 <header>
  <div class="brand"><span class="symbol"></span>RIFT</div>
  <nav class="nav">
-  <button class="active" data-view="home">Home</button><button data-view="daily">Daily RIFT</button><button data-view="explore">Explore</button><button data-view="create">Create</button><button data-view="profile">My Profile</button><button data-view="messages">Messages</button><button data-view="account">Account</button>
+  <button class="active" data-view="home">Home</button><button data-view="daily">Daily RIFT</button><button data-view="explore">Explore</button><button data-view="create">Create</button><button data-view="profile">My Profile</button><button data-view="achievements">Achievements</button><button data-view="reputation">Reputation</button><button data-view="messages">Messages</button><button data-view="account">Account</button>
  </nav>
  <button class="primary" onclick="show('create')">Make a RIFT ↗</button>
 </header>
@@ -287,6 +287,8 @@ main{margin-left:248px;padding:48px clamp(24px,4vw,64px) 90px;min-height:100vh;b
  <div class="eyebrow">YOUR CORNER OF RIFT</div><h1 style="font-size:clamp(38px,6vw,60px)">Your <span class="gradient">profile.</span></h1><p class="muted">Everything you create and everything you unravel, in one place.</p>
  <div id="myProfile"><div class="empty">Sign in to see your profile and your Unravels.</div></div>
 </section>
+<section class="view" id="achievements"><div class="eyebrow">YOUR MILESTONES</div><h1>RIFT <span class="gradient">Achievements.</span></h1><p class="muted">Earn badges by creating Rifts and sharing Unravels. Every milestone is based on your real posts.</p><div id="achievementPage" class="card"><div class="empty">Sign in to see your achievements.</div></div></section>
+<section class="view" id="reputation"><div class="eyebrow">YOUR CONTRIBUTION</div><h1>RIFT <span class="gradient">Reputation.</span></h1><p class="muted">A clear view of the Rifts and Unravels you have contributed to the community.</p><div id="reputationPage" class="card"><div class="empty">Sign in to see your reputation.</div></div></section>
 <section class="view" id="account">
  <div class="account-head"><div class="eyebrow">YOUR RIFT IDENTITY</div><h1>Your <span class="gradient">space.</span></h1><p class="muted">A profile that feels like you. Your private details stay private.</p></div>
  <div class="account-layout">
@@ -521,7 +523,7 @@ function show(name){
  const navName=name==='rift'?riftBack:name;
  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===name));
  document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===navName));
- if(name==='explore')renderExplore();if(name==='profile'){if(currentRiftUser)viewRiftProfile(currentRiftUser.id,'myProfile');else document.getElementById('myProfile').innerHTML='<div class=\"empty\">Sign in to see your profile and Unravels.</div>';}if(name==='daily')loadDailyRift();
+ if(name==='explore')renderExplore();if(name==='profile'){if(currentRiftUser)viewRiftProfile(currentRiftUser.id,'myProfile');else document.getElementById('myProfile').innerHTML='<div class=\"empty\">Sign in to see your profile and Unravels.</div>';}if(name==='achievements')loadAchievementPage();if(name==='reputation')loadReputationPage();if(name==='daily')loadDailyRift();
  window.scrollTo({top:0,behavior:'smooth'})
 }
 document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.view)));
@@ -832,6 +834,63 @@ async function searchRiftUsers(){
  const {data,error}=await supabaseClient.from('profiles').select('id,username,display_name,avatar_url').ilike('username','%'+term+'%').limit(20);
  if(error){out.textContent=error.message;return}
  out.innerHTML=data?.length?data.map(u=>`<div class="user-result"><div class="row" style="flex-wrap:nowrap"><div class="avatar" style="width:42px;height:42px;border-radius:13px">${avatarMarkup(u.avatar_url,u.username)}</div><div><strong>${escapeHtml(u.display_name||u.username)}</strong><div class="small muted">@${escapeHtml(u.username)}</div></div></div><button class="ghost" onclick="viewRiftProfile('${u.id}')">View ↗</button></div>`).join(''):'<div class="empty">No matching accounts found.</div>';
+}
+const RIFT_ACHIEVEMENTS=[
+ {id:'rift_1',name:'First Rift',desc:'Publish your first RIFT.',type:'rifts',goal:1,icon:'✦'},
+ {id:'rift_5',name:'Question Starter',desc:'Publish 5 Rifts.',type:'rifts',goal:5,icon:'✧'},
+ {id:'rift_10',name:'Rift Maker',desc:'Publish 10 Rifts.',type:'rifts',goal:10,icon:'◈'},
+ {id:'rift_25',name:'World Builder',desc:'Publish 25 Rifts.',type:'rifts',goal:25,icon:'🌌'},
+ {id:'rift_50',name:'Rift Architect',desc:'Publish 50 Rifts.',type:'rifts',goal:50,icon:'👑'},
+ {id:'unravel_1',name:'First Unravel',desc:'Post your first Unravel.',type:'unravels',goal:1,icon:'✎'},
+ {id:'unravel_10',name:'Voice Found',desc:'Post 10 Unravels.',type:'unravels',goal:10,icon:'💬'},
+ {id:'unravel_25',name:'Deep Thinker',desc:'Post 25 Unravels.',type:'unravels',goal:25,icon:'🧠'},
+ {id:'unravel_50',name:'Conversation Starter',desc:'Post 50 Unravels.',type:'unravels',goal:50,icon:'⚡'},
+ {id:'unravel_100',name:'Open Book',desc:'Post 100 Unravels.',type:'unravels',goal:100,icon:'💎'}
+];
+function earnedRiftAchievements(riftCount,unravelCount){return RIFT_ACHIEVEMENTS.filter(a=>(a.type==='rifts'?riftCount:unravelCount)>=a.goal)}
+async function getRiftContribution(userId){
+ const [{count:rifts},{count:unravels},{count:daily}]=await Promise.all([
+  supabaseClient.from('rifts').select('id',{count:'exact',head:true}).eq('creator_id',userId),
+  supabaseClient.from('unravels').select('id',{count:'exact',head:true}).eq('author_id',userId),
+  supabaseClient.from('daily_unravels').select('id',{count:'exact',head:true}).eq('author_id',userId)
+ ]);
+ return {rifts:rifts||0,unravels:(unravels||0)+(daily||0)};
+}
+async function getShowcase(userId){
+ const {data,error}=await supabaseClient.from('profile_showcase').select('pinned_rift_ids,pinned_unravel_ids,featured_achievement_ids').eq('user_id',userId).maybeSingle();
+ if(error){console.warn('Showcase load:',error.message);return {pinned_rift_ids:[],pinned_unravel_ids:[],featured_achievement_ids:[]}}
+ return data||{pinned_rift_ids:[],pinned_unravel_ids:[],featured_achievement_ids:[]};
+}
+async function saveShowcase(userId,showcase){
+ if(!currentRiftUser||currentRiftUser.id!==userId)return toast('Only you can edit your showcase.');
+ const payload={user_id:userId,pinned_rift_ids:showcase.pinned_rift_ids||[],pinned_unravel_ids:showcase.pinned_unravel_ids||[],featured_achievement_ids:showcase.featured_achievement_ids||[],updated_at:new Date().toISOString()};
+ const {error}=await supabaseClient.from('profile_showcase').upsert(payload,{onConflict:'user_id'});
+ if(error)return toast('Could not save showcase: '+error.message);
+ toast('Showcase updated.');await viewRiftProfile(userId,'myProfile');
+}
+async function toggleShowcasePin(kind,id,userId){
+ const data=await getShowcase(userId),key=kind==='rift'?'pinned_rift_ids':'pinned_unravel_ids',ids=data[key]||[];
+ data[key]=ids.includes(id)?ids.filter(x=>x!==id):[...ids,id].slice(0,6);
+ await saveShowcase(userId,data);
+}
+async function toggleFeaturedAchievement(id,userId){
+ const data=await getShowcase(userId),ids=data.featured_achievement_ids||[];
+ data.featured_achievement_ids=ids.includes(id)?ids.filter(x=>x!==id):[...ids,id].slice(0,6);
+ await saveShowcase(userId,data);
+}
+async function loadAchievementPage(){
+ const box=document.getElementById('achievementPage');if(!box)return;
+ if(!currentRiftUser){box.innerHTML='<div class="empty">Sign in to earn and display achievements.</div>';return}
+ box.innerHTML='<div class="muted">Loading your achievements…</div>';
+ const counts=await getRiftContribution(currentRiftUser.id),earned=earnedRiftAchievements(counts.rifts,counts.unravels),showcase=await getShowcase(currentRiftUser.id),featured=showcase.featured_achievement_ids||[];
+ box.innerHTML='<div class="achievement-summary"><div><strong>'+counts.rifts+'</strong><span>RIFTS POSTED</span></div><div><strong>'+counts.unravels+'</strong><span>UNRAVELS POSTED</span></div><div><strong>'+earned.length+'/'+RIFT_ACHIEVEMENTS.length+'</strong><span>BADGES EARNED</span></div></div><div class="achievement-grid">'+RIFT_ACHIEVEMENTS.map(a=>{const n=a.type==='rifts'?counts.rifts:counts.unravels,done=n>=a.goal,featuredNow=featured.includes(a.id);return '<article class="achievement-tile '+(done?'earned':'locked')+'"><div class="achievement-icon">'+a.icon+'</div><div class="eyebrow">'+(done?'UNLOCKED':'LOCKED')+'</div><h3>'+a.name+'</h3><p>'+a.desc+'</p><div class="achievement-progress">'+Math.min(n,a.goal)+' / '+a.goal+'</div>'+(done?'<button class="social-button" onclick="toggleFeaturedAchievement(\''+a.id+'\',\''+currentRiftUser.id+'\')">'+(featuredNow?'★ Featured':'☆ Flex on profile')+'</button>':'')+'</article>'}).join('')+'</div>';
+}
+async function loadReputationPage(){
+ const box=document.getElementById('reputationPage');if(!box)return;
+ if(!currentRiftUser){box.innerHTML='<div class="empty">Sign in to see your reputation.</div>';return}
+ box.innerHTML='<div class="muted">Calculating your contributions…</div>';
+ const c=await getRiftContribution(currentRiftUser.id),score=c.rifts*10+c.unravels*5,level=score>=1000?'RIFT LEGEND':score>=500?'ORBITAL':score>=200?'PIONEER':score>=50?'CREATOR':'NEW VOICE',next=score>=1000?1000:score>=500?1000:score>=200?500:score>=50?200:50,prev=score>=500?500:score>=200?200:score>=50?50:0;
+ box.innerHTML='<div class="reputation-hero"><div class="eyebrow">YOUR CURRENT RANK</div><div class="reputation-rank">'+level+'</div><div class="reputation-score">'+score+' contribution points</div><div class="reputation-track"><span style="width:'+Math.min(100,Math.max(0,(score-prev)/(next-prev||1)*100))+'%"></span></div><div class="small muted">'+(score>=1000?'Maximum rank reached':(next-score)+' points to the next rank')+'</div></div><div class="achievement-summary"><div><strong>'+c.rifts+'</strong><span>RIFTS POSTED · 10 PTS EACH</span></div><div><strong>'+c.unravels+'</strong><span>UNRAVELS POSTED · 5 PTS EACH</span></div><div><strong>'+score+'</strong><span>TOTAL POINTS</span></div></div><p class="field-hint">Reputation is calculated only from real published Rifts and Unravels. Likes do not change your rank.</p><div class="reputation-ranks"><div>NEW VOICE · 0–49</div><div>CREATOR · 50–199</div><div>PIONEER · 200–499</div><div>ORBITAL · 500–999</div><div>RIFT LEGEND · 1,000+</div></div>';
 }
 async function viewRiftProfile(userId,targetId='publicProfile'){
  const out=document.getElementById(targetId);if(!out)return;out.innerHTML='<p class="muted">Loading profile…</p>';
