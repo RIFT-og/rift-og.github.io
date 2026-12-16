@@ -795,7 +795,7 @@ async function searchExplorePeople(){
  out.innerHTML='<div class="ig-search-hint">Finding people…</div>';
  const {data,error}=await supabaseClient.from('profiles').select('id,username,display_name,avatar_url').ilike('username','%'+term+'%').limit(12);
  if(error){console.warn('Explore people search failed:',error.message);out.innerHTML='<div class="ig-search-hint">People search is temporarily unavailable. Please try again.</div>';return}
- out.innerHTML=data?.length?data.map(u=>`<article class="ig-person"><div class="avatar">${avatarMarkup(u.avatar_url,u.username)}</div><div class="ig-person-info"><strong>${escapeHtml(u.display_name||u.username)}</strong><span class="small muted">@${escapeHtml(u.username)}</span></div><button class="ghost ig-person-open" type="button" onclick="viewRiftProfile('${u.id}')">View</button></article>`).join(''):'<div class="ig-search-hint">No matching accounts yet. Try another username.</div>';
+ out.innerHTML=data?.length?data.map(u=>`<article class="ig-person"><div class="avatar">${avatarMarkup(u.avatar_url,u.username)}</div><div class="ig-person-info"><strong>${escapeHtml(u.display_name||u.username)}</strong><span class="small muted">@${escapeHtml(u.username)}</span></div><div class="row" style="gap:6px;flex-wrap:nowrap"><button class="ghost ig-person-open" type="button" onclick="viewRiftProfile('${u.id}')">View</button><button class="ghost" type="button" onclick="openMessageComposer('${u.id}','${escapeHtml(u.username)}')">Message</button></div></article>`).join(''):'<div class="ig-search-hint">No matching accounts yet. Try another username.</div>';
 }
 async function searchRiftUsers(){
  if(!supabaseClient)return toast('People search needs an account connection.');
