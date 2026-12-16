@@ -43,6 +43,7 @@ button:active{transform:translateY(1px)}
 .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#1d1730;border:1px solid var(--accent);padding:11px 18px;border-radius:12px;z-index:20;display:none;max-width:90%;box-shadow:0 12px 40px #000a}
 @media(max-width:760px){.shell{width:calc(100% - 26px)}header{height:auto;min-height:68px;flex-wrap:wrap;padding:12px 0;gap:10px}.brand{font-size:20px}.nav{order:3;width:100%;justify-content:space-between}.nav button{padding:8px 10px;font-size:12px}.hero{grid-template-columns:1fr;padding:36px 0;gap:28px}.hero h1{font-size:54px}.grid{grid-template-columns:1fr}.dailybox,.creator-layout{grid-template-columns:1fr}.preview-live{position:static}.formgrid{grid-template-columns:1fr}.section-title h2{font-size:24px}.footer{flex-direction:column;gap:8px}.tor{grid-template-columns:1fr}.tor .vs{text-align:center}.rule-row{grid-template-columns:1fr}.xbtn{padding:8px}}
 
+.ig-discover{margin:26px 0 30px;padding:22px;border:1px solid #ffffff16;border-radius:22px;background:linear-gradient(135deg,#a78bfa12,#f0abdc08 55%,#ffffff03);box-shadow:0 18px 55px #0003}.ig-search-head{display:flex;align-items:center;justify-content:space-between;gap:14px}.ig-search-head h2,.ig-feed-heading h2{font-size:clamp(21px,3vw,28px);margin:5px 0}.ig-search-mark{font-size:42px;color:#c4b5fd;line-height:1}.ig-searchbar{display:flex;align-items:center;gap:10px;margin-top:16px;padding:7px 8px 7px 14px;border:1px solid #ffffff1c;border-radius:15px;background:#090910}.ig-searchbar>span{font-size:25px;color:#bda8ff}.ig-searchbar .field{flex:1;min-width:0;border:0!important;background:transparent!important;box-shadow:none!important;margin:0!important}.ig-searchbar button{white-space:nowrap}.ig-people-results{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:10px;margin-top:14px}.ig-person{display:flex;align-items:center;gap:11px;min-width:0;padding:12px;border:1px solid #ffffff14;border-radius:15px;background:#ffffff07}.ig-person .avatar{width:46px;height:46px;border-radius:50%;font-size:16px}.ig-person-info{min-width:0;flex:1}.ig-person-info strong,.ig-person-info span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ig-person-open{padding:8px 11px;font-size:12px}.ig-search-hint{grid-column:1/-1;padding:10px 2px;color:var(--muted);font-size:13px}.ig-feed-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:26px 0 12px}@media(max-width:540px){.ig-discover{padding:16px;border-radius:18px}.ig-searchbar{gap:6px;padding-left:10px}.ig-searchbar button{padding:10px 12px}.ig-person{padding:10px}}
 .user-result{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px;border:1px solid var(--line);border-radius:13px;background:#ffffff06;margin:8px 0}.profile-rift{padding:13px;border:1px solid var(--line);border-radius:12px;margin:8px 0}
 
 /* RIFT PHASE 5 — clean identity system */
@@ -204,6 +205,12 @@ main{margin-left:248px;padding:48px clamp(24px,4vw,64px) 90px;min-height:100vh;b
 </section>
 <section class="view" id="explore">
  <div class="eyebrow">FIND YOUR NEXT RABBIT HOLE</div><h1 style="font-size:clamp(38px,6vw,60px)">Explore <span class="gradient">Rifts.</span></h1><p class="muted">Open a Rift to answer it and see how its creator reacts. Try the sample Rifts or create your own.</p>
+ <div class="ig-discover">
+  <div class="ig-search-head"><div><div class="eyebrow">DISCOVER THE COMMUNITY</div><h2>Find people. Find your next Rift.</h2><p class="muted">Search RIFT usernames, then keep exploring the community feed below.</p></div><span class="ig-search-mark">⌕</span></div>
+  <div class="ig-searchbar"><span aria-hidden="true">⌕</span><input id="explorePeopleSearch" class="field" maxlength="30" placeholder="Search people by username…" aria-label="Search people by username" onkeydown="if(event.key==='Enter')searchExplorePeople()"><button class="primary" type="button" onclick="searchExplorePeople()">Search</button></div>
+  <div id="explorePeopleResults" class="ig-people-results" aria-live="polite"><div class="ig-search-hint">Type a username to discover people on RIFT.</div></div>
+ </div>
+ <div class="ig-feed-heading"><div><div class="eyebrow">THE COMMUNITY FEED</div><h2>Lots to explore.</h2></div><span class="tag">RIFTS</span></div>
  <div class="row" style="margin:18px 0 14px">
   <button class="primary" id="feedLatest" type="button" onclick="setExploreMode('latest')">Latest</button>
   <button class="ghost" id="feedForYou" type="button" onclick="setExploreMode('foryou')">For You</button>
@@ -784,6 +791,17 @@ async function saveRiftProfile(){
  currentRiftProfile=data;toast('RIFT profile saved.');await refreshRiftUser();show('home');
 }
 async function riftSignOut(){if(!supabaseClient)return;const {error}=await supabaseClient.auth.signOut();if(error)return toast(error.message);currentRiftUser=null;currentRiftProfile=null;guestMode=false;document.getElementById('publicProfile').innerHTML='';toast('Signed out.');await refreshRiftUser()}
+async function searchExplorePeople(){
+ const input=document.getElementById('explorePeopleSearch'),out=document.getElementById('explorePeopleResults');
+ if(!input||!out)return;
+ const term=input.value.trim().toLowerCase().replace(/^@/,'');
+ if(term.length<2){out.innerHTML='<div class="ig-search-hint">Enter at least 2 characters to search usernames.</div>';return}
+ if(!supabaseClient){out.innerHTML='<div class="ig-search-hint">Connect to RIFT to search community accounts.</div>';return}
+ out.innerHTML='<div class="ig-search-hint">Finding people…</div>';
+ const {data,error}=await supabaseClient.from('profiles').select('id,username,display_name,avatar_url').ilike('username','%'+term+'%').limit(12);
+ if(error){console.warn('Explore people search failed:',error.message);out.innerHTML='<div class="ig-search-hint">People search is temporarily unavailable. Please try again.</div>';return}
+ out.innerHTML=data?.length?data.map(u=>`<article class="ig-person"><div class="avatar">${avatarMarkup(u.avatar_url,u.username)}</div><div class="ig-person-info"><strong>${escapeHtml(u.display_name||u.username)}</strong><span class="small muted">@${escapeHtml(u.username)}</span></div><button class="ghost ig-person-open" type="button" onclick="viewRiftProfile('${u.id}')">View</button></article>`).join(''):'<div class="ig-search-hint">No matching accounts yet. Try another username.</div>';
+}
 async function searchRiftUsers(){
  if(!supabaseClient)return toast('People search needs an account connection.');
  const term=document.getElementById('userSearch').value.trim().toLowerCase().replace(/^@/,'');const out=document.getElementById('userResults');if(term.length<2){out.innerHTML='<div class="empty">Enter at least 2 characters.</div>';return}
