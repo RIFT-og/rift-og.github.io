@@ -390,6 +390,7 @@ function deleteRift(id){
 }
 [['exploreList','explore'],['myRifts','profile']].forEach(([elId,from])=>{
  const el=document.getElementById(elId);
+ if(!el)return; // This version uses myProfile instead of the older myRifts container.
  el.addEventListener('click',e=>{
   const del=e.target.closest('[data-del]');
   if(del){e.stopPropagation();deleteRift(del.dataset.del);return}
