@@ -88,9 +88,22 @@ main{padding:50px 0 90px}.hero{padding:78px 0 90px;gap:70px}.hero h1{font-size:c
 .message-bubble{max-width:min(82%,560px);padding:11px 14px;border:1px solid #ffffff18;border-radius:15px;background:#ffffff08;align-self:flex-start;overflow-wrap:anywhere;white-space:pre-wrap}
 .message-bubble.mine{align-self:flex-end;background:#a78bfa1c;border-color:#a78bfa55}
 .message-bubble small{display:block;color:#aaa4b8;font-size:10px;margin-top:5px}
-.message-tools,.message-reactions,.rift-emoji-reactions{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px}
-.message-tools .social-button,.message-reactions .social-button,.rift-emoji-reactions .social-button{padding:5px 8px;font-size:11px}
+.message-hover{position:relative;padding-right:42px}
+.message-toolbar{position:absolute;right:7px;top:-16px;display:flex;gap:3px;padding:4px;border:1px solid #ffffff20;border-radius:12px;background:#211d2b;box-shadow:0 6px 22px #0008;opacity:0;pointer-events:none;transform:translateY(3px);transition:.14s;z-index:8}
+.message-hover:hover .message-toolbar,.message-hover:focus-within .message-toolbar{opacity:1;pointer-events:auto;transform:translateY(0)}
+.message-tool,.reaction-add{width:29px;height:29px;border:0;border-radius:8px;background:transparent;color:#eee8f7;cursor:pointer;font-size:17px}
+.message-tool:hover,.reaction-add:hover{background:#ffffff18}
+.emoji-picker{position:absolute;z-index:30;top:34px;right:0;width:250px;padding:9px;display:grid;grid-template-columns:repeat(6,1fr);gap:4px;border:1px solid #ffffff24;border-radius:13px;background:#201c2b;box-shadow:0 12px 34px #0009}
+.emoji-picker[hidden]{display:none}
+.emoji-picker button{border:0;border-radius:7px;background:transparent;padding:6px;cursor:pointer;font-size:20px}
+.emoji-picker button:hover{background:#ffffff18;transform:scale(1.12)}
+.message-reactions,.rift-reaction-line{display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.reaction-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border:1px solid #ffffff20;border-radius:999px;background:#ffffff0c;color:#eee8f7;font-size:12px;cursor:pointer}
+.reaction-pill.selected{border-color:#a78bfa;background:#a78bfa22}
+.reaction-pill span{font-size:10px;color:#bcb3cc}
 .rift-emoji-reactions{width:100%;padding-top:8px;border-top:1px solid #ffffff14}
+.emoji-picker-wrap{position:relative}
+@media(hover:none){.message-toolbar{opacity:1;pointer-events:auto;transform:none;position:static;display:inline-flex;margin-bottom:5px}.message-hover{padding-right:12px}}
 .social-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0}
 .social-button{background:#ffffff08;border:1px solid #ffffff1c;color:#dcd6e9;border-radius:10px;padding:8px 12px;font-size:12px}
 .social-button:hover{border-color:#a78bfa;color:#fff}
@@ -1023,11 +1036,14 @@ async function loadConversationMessages(){
  if(error||requestError||!request||request.status!=='accepted'){box.innerHTML='<div class="empty">Could not load messages. The conversation may be unavailable or blocked.</div>';return}
  const messages=data||[],ids=messages.map(m=>m.id);let reactionRows=[];
  if(ids.length){const rr=await supabaseClient.from('direct_message_reactions').select('message_id,user_id,emoji').in('message_id',ids);if(rr.error){box.innerHTML='<div class="notice">Could not load message reactions.</div>';return}reactionRows=rr.data||[]}
- const reactionsFor=id=>{const rs=reactionRows.filter(x=>x.message_id===id),counts={};rs.forEach(x=>counts[x.emoji]=(counts[x.emoji]||0)+1);return '<div class="message-reactions">'+['❤️','😂','😮','😢','👍','🔥'].map(e=>'<button class="social-button '+(rs.some(x=>x.user_id===currentRiftUser.id&&x.emoji===e)?'liked':'')+'" onclick="toggleMessageReaction(\''+id+'\',\''+e+'\')">'+e+(counts[e]?' '+counts[e]:'')+'</button>').join('')+'</div>'};
+ const emojis=['❤️','😂','😮','😢','👍','🔥','😍','🥰','😭','🤣','😎','🥳','🤔','👏','🙏','💀','✨','🎉','💯','👀','😡','🤯','🫶','🙌'];
+ const picker=(id)=>'<div class="emoji-picker" hidden>'+emojis.map(e=>'<button type="button" onclick="toggleMessageReaction(\''+id+'\',\''+e+'\');this.closest(\'.emoji-picker\').hidden=true">'+e+'</button>').join('')+'</div>';
+ const reactionsFor=id=>{const rs=reactionRows.filter(x=>x.message_id===id),counts={};rs.forEach(x=>counts[x.emoji]=(counts[x.emoji]||0)+1);const active=Object.keys(counts);return active.length?'<div class="message-reactions">'+active.map(e=>'<button class="reaction-pill '+(rs.some(x=>x.user_id===currentRiftUser.id&&x.emoji===e)?'selected':'')+'" onclick="toggleMessageReaction(\''+id+'\',\''+e+'\')">'+e+' <span>'+counts[e]+'</span></button>').join('')+'</div>':''};
  const intro='<div class="message-bubble '+(request.sender_id===currentRiftUser.id?'mine':'')+'">'+escapeHtml(request.initial_message)+'<small>Original message request · '+new Date(request.created_at).toLocaleString()+'</small></div>';
- box.innerHTML=intro+messages.map(m=>'<div class="message-bubble '+(m.sender_id===currentRiftUser.id?'mine':'')+'">'+escapeHtml(m.body)+'<small>'+new Date(m.created_at).toLocaleString()+'</small><div class="message-tools"><button class="social-button" onclick="replyToDirectMessage(\''+m.id+'\',\''+encodeURIComponent(m.body)+'\')">↩ Reply</button><button class="social-button" onclick="forwardDirectMessage(\''+m.id+'\')">↗ Forward</button></div>'+reactionsFor(m.id)+'</div>').join('');
+ box.innerHTML=intro+messages.map(m=>'<div class="message-bubble message-hover '+(m.sender_id===currentRiftUser.id?'mine':'')+'"><div class="message-toolbar"><button type="button" class="message-tool" title="React" onclick="toggleEmojiPicker(this)">☺</button><button type="button" class="message-tool" title="Reply" onclick="replyToDirectMessage(\''+m.id+'\',\''+encodeURIComponent(m.body)+'\')">↩</button><button type="button" class="message-tool" title="Forward" onclick="forwardDirectMessage(\''+m.id+'\')">•••</button>'+picker(m.id)+'</div>'+escapeHtml(m.body)+'<small>'+new Date(m.created_at).toLocaleString()+'</small>'+reactionsFor(m.id)+'</div>').join('');
  box.scrollTop=box.scrollHeight;
 }
+function toggleEmojiPicker(button){const picker=button.parentElement.querySelector('.emoji-picker');document.querySelectorAll('.emoji-picker').forEach(x=>{if(x!==picker)x.hidden=true});picker.hidden=!picker.hidden}
 async function toggleMessageReaction(messageId,emoji){
  if(!currentRiftUser)return toast('Sign in to react.');
  const {data:mine,error}=await supabaseClient.from('direct_message_reactions').select('message_id').eq('message_id',messageId).eq('user_id',currentRiftUser.id).eq('emoji',emoji).maybeSingle();
@@ -1134,7 +1150,8 @@ async function loadRiftReactionState(riftId){
  const {data,error}=await supabaseClient.from('rift_reactions').select('user_id,emoji').eq('rift_id',riftId);
  if(error){box.textContent='Reactions unavailable';return}
  const rows=data||[],counts={};rows.forEach(x=>counts[x.emoji]=(counts[x.emoji]||0)+1);
- box.innerHTML='<span class="small muted">React:</span> '+['❤️','😂','😮','😢','👍','🔥'].map(e=>'<button class="social-button '+(rows.some(x=>x.user_id===currentRiftUser?.id&&x.emoji===e)?'liked':'')+'" onclick="toggleRiftEmojiReaction(\''+riftId+'\',\''+e+'\')">'+e+(counts[e]?' '+counts[e]:'')+'</button>').join('');
+ const active=Object.keys(counts),emojis=['❤️','😂','😮','😢','👍','🔥','😍','🥰','😭','🤣','😎','🥳','🤔','👏','🙏','💀','✨','🎉','💯','👀','😡','🤯','🫶','🙌'];
+ box.innerHTML='<div class="rift-reaction-line">'+active.map(e=>'<button class="reaction-pill '+(rows.some(x=>x.user_id===currentRiftUser?.id&&x.emoji===e)?'selected':'')+'" onclick="toggleRiftEmojiReaction(\''+riftId+'\',\''+e+'\')">'+e+' <span>'+counts[e]+'</span></button>').join('')+'<div class="emoji-picker-wrap"><button class="reaction-add" type="button" title="Add reaction" onclick="toggleEmojiPicker(this)">☺</button><div class="emoji-picker" hidden>'+emojis.map(e=>'<button type="button" onclick="toggleRiftEmojiReaction(\''+riftId+'\',\''+e+'\');this.closest(\'.emoji-picker\').hidden=true">'+e+'</button>').join('')+'</div></div></div>';
 }
 async function toggleRiftEmojiReaction(riftId,emoji){
  if(!currentRiftUser){toast('Sign in to react to Rifts.');openWelcomeAuth('signin');return}
