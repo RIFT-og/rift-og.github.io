@@ -500,16 +500,18 @@ function personalizedRifts(rifts){
 }
 
 /* ============ Shared Rifts (Supabase) ============ */
-let sharedRiftsRequest=null,sharedRiftsLoadedAt=0;
+let sharedRiftsRequest=null,sharedRiftsLoadedAt=0,sharedRiftsOffset=0,sharedRiftsHasMore=false,sharedRiftsMoreRequest=null;
+const SHARED_RIFTS_PAGE_SIZE=50;
 async function loadSharedRifts(force=false){
- if(!supabaseClient){sharedRifts=[];return}
+ if(!supabaseClient){sharedRifts=[];sharedRiftsOffset=0;sharedRiftsHasMore=false;return}
  if(!force&&sharedRiftsLoadedAt&&Date.now()-sharedRiftsLoadedAt<20000)return;
  if(sharedRiftsRequest)return sharedRiftsRequest;
  sharedRiftsRequest=(async()=>{
   try{
-   const {data,error}=await supabaseClient.from('rifts').select('id,rift_data,created_at').order('created_at',{ascending:false}).limit(200);
+   const {data,error}=await supabaseClient.from('rifts').select('id,rift_data,created_at').order('created_at',{ascending:false}).order('id',{ascending:false}).range(0,SHARED_RIFTS_PAGE_SIZE-1);
    if(error)throw error;
    sharedRifts=(data||[]).map(row=>normalizeRift({...row.rift_data,id:row.id}));
+   sharedRiftsOffset=(data||[]).length;sharedRiftsHasMore=sharedRiftsOffset===SHARED_RIFTS_PAGE_SIZE;
    sharedLoadError=false;sharedRiftsLoadedAt=Date.now();
   }catch(error){
    console.error('Could not load shared Rifts:',error);
@@ -517,6 +519,24 @@ async function loadSharedRifts(force=false){
   }finally{sharedRiftsRequest=null}
  })();
  return sharedRiftsRequest;
+}
+async function loadMoreSharedRifts(){
+ if(!supabaseClient||!sharedRiftsHasMore||sharedRiftsMoreRequest||sharedRiftsRequest)return;
+ const button=document.getElementById('loadMoreRifts');
+ if(button){button.disabled=true;button.textContent='Loading more…'}
+ sharedRiftsMoreRequest=(async()=>{
+  const from=sharedRiftsOffset,to=from+SHARED_RIFTS_PAGE_SIZE-1;
+  try{
+   const {data,error}=await supabaseClient.from('rifts').select('id,rift_data,created_at').order('created_at',{ascending:false}).order('id',{ascending:false}).range(from,to);
+   if(error)throw error;
+   const existing=new Set(sharedRifts.map(r=>r.id));
+   (data||[]).forEach(row=>{if(!existing.has(String(row.id)))sharedRifts.push(normalizeRift({...row.rift_data,id:row.id}))});
+   sharedRiftsOffset=from+(data||[]).length;sharedRiftsHasMore=(data||[]).length===SHARED_RIFTS_PAGE_SIZE;
+   sharedRiftsLoadedAt=Date.now();renderExplore();
+  }catch(error){console.error('Could not load more Rifts:',error);toast('More Rifts could not load. Try again.')}
+  finally{sharedRiftsMoreRequest=null;const current=document.getElementById('loadMoreRifts');if(current){current.disabled=false;current.textContent='Load more Rifts ↗'}}
+ })();
+ return sharedRiftsMoreRequest;
 }
 async function publishSharedRift(rift){
  if(!supabaseClient)return {ok:false,reason:'not-configured'};
@@ -600,7 +620,7 @@ function renderExplore(){
  const category=document.getElementById('riftCategory')?.value||'';
  const sorted=sortedBase.filter(r=>(!category||r.topic===category)&&(!query||[r.q,r.creator,r.topic,r.context].join(' ').toLowerCase().includes(query)));
  const forYouHint=exploreMode==='foryou'&&!Object.keys(getAnswers()).length?'<div class="notice" style="grid-column:1/-1">Your feed will get more personal as you answer Rifts. For now, community activity helps shape these picks.</div>':'';
- const nextMarkup=status+forYouHint+(sorted.map(r=>cardMarkup(r,false)).join('')||'<div class="empty">No Rifts yet. Create the first one.</div>');
+ const nextMarkup=status+forYouHint+(sorted.map(r=>cardMarkup(r,false)).join('')||'<div class="empty">No Rifts yet. Create the first one.</div>')+(sharedRiftsHasMore?'<div style="grid-column:1/-1;display:flex;justify-content:center;padding:12px"><button class="ghost" id="loadMoreRifts" type="button" onclick="loadMoreSharedRifts()">Load more Rifts ↗</button></div>':'');
  if(list.dataset.renderedMarkup!==nextMarkup){list.innerHTML=nextMarkup;list.dataset.renderedMarkup=nextMarkup}
 }
 let exploreRefreshPromise=null;
