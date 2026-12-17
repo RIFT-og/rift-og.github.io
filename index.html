@@ -1663,6 +1663,7 @@ async function loadUnravelFeed(reset=true){
  unravelFeedBusy=true;
  if(reset){unravelFeedOffset=0;unravelFeedRows=[];unravelFeedHasMore=false;box.innerHTML='<div class="empty">Loading community Unravels…</div>'}
  try{
+  await loadSharedRifts();
   const {data:rows,error}=await supabaseClient.from('unravels').select('id,rift_id,answer_text,reaction,created_at,author_id').order('created_at',{ascending:false}).range(unravelFeedOffset,unravelFeedOffset+29);
   if(error)throw error;
   const batch=rows||[];unravelFeedOffset+=batch.length;unravelFeedHasMore=batch.length===30;
