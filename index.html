@@ -246,6 +246,12 @@ main{margin-left:248px;padding:48px clamp(24px,4vw,64px) 90px;min-height:100vh;b
   <div class="preview"><small>COMMUNITY RIFT / PREVIEW</small><h2>If you could wake up anywhere tomorrow, where would it be?</h2><div class="option">Somewhere I've never been ↗</div><div class="option">A city that never sleeps</div><div class="option">Somewhere completely quiet</div><p class="small muted">✧ YOUR QUESTION. YOUR RULES.</p></div>
  </div>
  <div class="section-title"><div><div class="eyebrow">HAPPENING IN RIFT</div><h2>Fresh from the community</h2><div class="muted">Real questions recently shared by RIFT members.</div></div><button class="ghost" type="button" onclick="loadHomePulse(true)">↻ Refresh</button></div>
+ <div class="row" style="margin:14px 0">
+  <button class="primary" id="homeLatest" type="button" onclick="setHomePulseMode('latest')">Latest</button>
+  <button class="ghost" id="homeForYou" type="button" onclick="setHomePulseMode('foryou')">For You</button>
+  <button class="ghost" id="homeTrending" type="button" onclick="setHomePulseMode('trending')">Trending</button>
+ </div>
+ <div id="homePulseDescription" class="small muted" style="margin-bottom:12px">The newest questions from the community.</div>
  <div id="homePulse" class="grid" aria-live="polite"><div class="empty">Loading community RIFTs…</div></div>
  <div class="row" style="justify-content:center;margin:18px 0 34px"><button class="ghost" onclick="show('explore')">Explore the full community ↗</button></div>
  <div class="section-title"><div><div class="eyebrow">ONE QUESTION. EVERYONE.</div><h2>Daily RIFT</h2><div class="muted">One official question. Find an answer that stands out.</div></div><button class="ghost" onclick="show('daily')">Open Daily ↗</button></div>
@@ -531,14 +537,25 @@ async function loadSharedRifts(force=false){
  })();
  return sharedRiftsRequest;
 }
+let homePulseMode='latest';
+function setHomePulseMode(mode){homePulseMode=['foryou','trending'].includes(mode)?mode:'latest';loadHomePulse(true)}
 async function loadHomePulse(force=false){
  const box=document.getElementById('homePulse');if(!box)return;
+ const latest=document.getElementById('homeLatest'),forYou=document.getElementById('homeForYou'),trending=document.getElementById('homeTrending'),desc=document.getElementById('homePulseDescription');
+ if(latest)latest.className=homePulseMode==='latest'?'primary':'ghost';
+ if(forYou)forYou.className=homePulseMode==='foryou'?'primary':'ghost';
+ if(trending)trending.className=homePulseMode==='trending'?'primary':'ghost';
+ if(desc)desc.textContent=homePulseMode==='trending'?'Popular RIFTs, ranked by community views and answers.':homePulseMode==='foryou'?'Picks shaped by the topics you have answered.':'The newest questions from the community.';
  if(!supabaseClient){box.innerHTML='<div class="empty">Connect to RIFT to see community questions here.</div>';return}
- if(force)box.innerHTML='<div class="empty">Refreshing community RIFTs…</div>';
- await loadSharedRifts(!!force);
+ if(force)box.innerHTML='<div class="empty">Loading community RIFTs…</div>';
+ await Promise.all([loadSharedRifts(!!force),loadSharedActivity(!!force)]);
  if(!box.isConnected)return;
  if(sharedLoadError){box.innerHTML='<div class="empty">Community RIFTs could not load. Try refreshing.</div>';return}
- const rows=sharedRifts.slice(0,3);
+ let rows=sharedRifts.slice();
+ if(homePulseMode==='trending')rows.sort((a,b)=>activityFor(b).score-activityFor(a).score||String(b.id).localeCompare(String(a.id)));
+ else if(homePulseMode==='foryou')rows=personalizedRifts(rows);
+ else rows.sort((a,b)=>String(b.id).localeCompare(String(a.id)));
+ rows=rows.slice(0,6);
  if(!rows.length){box.innerHTML='<div class="empty">No community RIFTs yet. Be the first to create one.</div>';return}
  box.innerHTML=rows.map(r=>{const c=colors[r.color]||colors.violet,a=activityFor(r);return '<article class="card rift-item card-click" role="button" tabindex="0" onclick="openRift(\''+escapeHtml(r.id)+'\',\'home\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openRift(\''+escapeHtml(r.id)+'\',\'home\')}"><div class="rift-preview" style="background:linear-gradient(145deg,'+c[0]+',#111019);border-color:'+c[1]+'"><span class="tag">COMMUNITY RIFT</span> <span class="tag">'+escapeHtml(FORMATS[r.format]||'RIFT')+'</span> <span class="tag">'+escapeHtml(r.topic||'Random')+'</span><h3>'+escapeHtml(r.q)+'</h3><div class="small muted">BY '+escapeHtml(r.creator||'RIFT CREATOR')+'</div></div><div class="card-foot"><span class="small muted">'+a.views+' views · '+a.answers+' answers</span><span class="tag">Open ↗</span></div></article>'}).join('');
 }
