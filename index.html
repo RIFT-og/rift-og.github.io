@@ -1151,7 +1151,7 @@ async function sendMessageRequest(){
 async function loadMessageCenter(){
  const box=document.getElementById('messageList');if(!box)return;
  if(!currentRiftUser){box.innerHTML='<div class="empty">Sign in with Google to use private messages.</div>';return}
- box.innerHTML='<div class="empty">Loading messages…</div>';
+ if(!box.children.length)box.innerHTML='<div class="empty">Loading messages…</div>';
  if(riftMessageTab==='blocked'){
   const {data,error}=await supabaseClient.from('user_blocks').select('blocked_id,created_at').eq('blocker_id',currentRiftUser.id).order('created_at',{ascending:false});
   if(error){box.textContent='Could not load blocked accounts: '+error.message;return}
@@ -1204,21 +1204,32 @@ async function openConversation(id,name){
 }
 function closeConversation(){activeConversationId=null;document.getElementById('conversationPanel').hidden=true;const welcome=document.getElementById('messageWelcome');if(welcome)welcome.hidden=false}
 async function loadConversationMessages(){
- const box=document.getElementById('conversationMessages');if(!activeConversationId||!currentRiftUser||!box)return;
- box.innerHTML='<div class="empty">Loading conversation…</div>';
+ const box=document.getElementById('conversationMessages'),requestId=activeConversationId;
+ if(!requestId||!currentRiftUser||!box)return;
+ if(!box.children.length)box.innerHTML='<div class="empty">Loading conversation…</div>';
+ const wasNearBottom=box.scrollHeight-box.scrollTop-box.clientHeight<100;
  const [{data:request,error:requestError},{data,error}]=await Promise.all([
-  supabaseClient.from('message_requests').select('sender_id,initial_message,created_at,status').eq('id',activeConversationId).maybeSingle(),
-  supabaseClient.from('direct_messages').select('id,sender_id,body,created_at').eq('request_id',activeConversationId).order('created_at',{ascending:true}).limit(200)
+  supabaseClient.from('message_requests').select('sender_id,initial_message,created_at,status').eq('id',requestId).maybeSingle(),
+  supabaseClient.from('direct_messages').select('id,sender_id,body,created_at').eq('request_id',requestId).order('created_at',{ascending:true}).limit(200)
  ]);
+ if(activeConversationId!==requestId)return;
  if(error||requestError||!request||request.status!=='accepted'){box.innerHTML='<div class="empty">Could not load messages. The conversation may be unavailable or blocked.</div>';return}
  const messages=data||[],ids=messages.map(m=>m.id);let reactionRows=[];
- if(ids.length){const rr=await supabaseClient.from('direct_message_reactions').select('message_id,user_id,emoji').in('message_id',ids);if(rr.error){box.innerHTML='<div class="notice">Could not load message reactions.</div>';return}reactionRows=rr.data||[]}
+ if(ids.length){const rr=await supabaseClient.from('direct_message_reactions').select('message_id,user_id,emoji').in('message_id',ids);if(activeConversationId!==requestId)return;if(rr.error){console.warn('Could not load message reactions:',rr.error);reactionRows=[]}else reactionRows=rr.data||[]}
  const emojis=['❤️','😂','😮','😢','👍','🔥','😍','🥰','😭','🤣','😎','🥳','🤔','👏','🙏','💀','✨','🎉','💯','👀','😡','🤯','🫶','🙌'];
  const picker=(id)=>'<div class="emoji-picker" hidden>'+emojis.map(e=>'<button type="button" onclick="toggleMessageReaction(\''+id+'\',\''+e+'\');this.closest(\'.emoji-picker\').hidden=true">'+e+'</button>').join('')+'</div>';
  const reactionsFor=id=>{const rs=reactionRows.filter(x=>x.message_id===id),counts={};rs.forEach(x=>counts[x.emoji]=(counts[x.emoji]||0)+1);const active=Object.keys(counts);return active.length?'<div class="message-reactions">'+active.map(e=>'<button class="reaction-pill '+(rs.some(x=>x.user_id===currentRiftUser.id&&x.emoji===e)?'selected':'')+'" onclick="toggleMessageReaction(\''+id+'\',\''+e+'\')">'+e+' <span>'+counts[e]+'</span></button>').join('')+'</div>':''};
- const intro='<div class="message-bubble '+(request.sender_id===currentRiftUser.id?'mine':'')+'">'+escapeHtml(request.initial_message)+'<small>Original message request · '+new Date(request.created_at).toLocaleString()+'</small></div>';
- box.innerHTML=intro+messages.map(m=>'<div class="message-bubble message-hover '+(m.sender_id===currentRiftUser.id?'mine':'')+'"><div class="message-toolbar"><button type="button" class="message-tool" title="React" onclick="toggleEmojiPicker(this)">☺</button><button type="button" class="message-tool" title="Reply" onclick="replyToDirectMessage(\''+m.id+'\',\''+encodeURIComponent(m.body)+'\')">↩</button><button type="button" class="message-tool" title="Forward" aria-label="Forward" onclick="forwardDirectMessage(\''+m.id+'\')">↗</button>'+picker(m.id)+'</div>'+escapeHtml(m.body)+'<small>'+new Date(m.created_at).toLocaleString()+'</small>'+reactionsFor(m.id)+'</div>').join('');
- box.scrollTop=box.scrollHeight;
+ const intro='<div class="message-bubble '+(request.sender_id===currentRiftUser.id?'mine':'')+'" data-message-key="intro">'+escapeHtml(request.initial_message)+'<small>Original message request · '+new Date(request.created_at).toLocaleString()+'</small></div>';
+ const rendered=intro+messages.map(m=>'<div class="message-bubble message-hover '+(m.sender_id===currentRiftUser.id?'mine':'')+'" data-message-key="'+m.id+'"><div class="message-toolbar"><button type="button" class="message-tool" title="React" onclick="toggleEmojiPicker(this)">☺</button><button type="button" class="message-tool" title="Reply" onclick="replyToDirectMessage(\''+m.id+'\',\''+encodeURIComponent(m.body)+'\')">↩</button><button type="button" class="message-tool" title="Forward" aria-label="Forward" onclick="forwardDirectMessage(\''+m.id+'\')">↗</button>'+picker(m.id)+'</div>'+escapeHtml(m.body)+'<small>'+new Date(m.created_at).toLocaleString()+'</small>'+reactionsFor(m.id)+'</div>').join('');
+ const staging=document.createElement('div');staging.innerHTML=rendered;
+ const existing=new Map([...box.children].map(node=>[node.dataset.messageKey,node]));
+ [...staging.children].forEach((next,index)=>{
+  const key=next.dataset.messageKey,prior=existing.get(key);
+  if(prior){if(prior.innerHTML!==next.innerHTML)prior.innerHTML=next.innerHTML;existing.delete(key);const at=box.children[index];if(at!==prior)box.insertBefore(prior,at||null)}
+  else box.insertBefore(next,box.children[index]||null);
+ });
+ existing.forEach(node=>node.remove());
+ if(wasNearBottom||box.scrollHeight<=box.clientHeight)box.scrollTop=box.scrollHeight;
 }
 function toggleEmojiPicker(button){
  const picker=button._riftEmojiPicker||button.parentElement.querySelector('.emoji-picker');
