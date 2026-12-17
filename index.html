@@ -554,7 +554,7 @@ async function loadHomePulse(force=false){
  let rows=sharedRifts.slice();
  if(homePulseMode==='trending')rows.sort((a,b)=>activityFor(b).score-activityFor(a).score||String(b.id).localeCompare(String(a.id)));
  else if(homePulseMode==='foryou')rows=personalizedRifts(rows);
- else rows.sort((a,b)=>String(b.id).localeCompare(String(a.id)));
+
  rows=rows.slice(0,6);
  if(!rows.length){box.innerHTML='<div class="empty">No community RIFTs yet. Be the first to create one.</div>';return}
  box.innerHTML=rows.map(r=>{const c=colors[r.color]||colors.violet,a=activityFor(r);return '<article class="card rift-item card-click" role="button" tabindex="0" onclick="openRift(\''+escapeHtml(r.id)+'\',\'home\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openRift(\''+escapeHtml(r.id)+'\',\'home\')}"><div class="rift-preview" style="background:linear-gradient(145deg,'+c[0]+',#111019);border-color:'+c[1]+'"><span class="tag">COMMUNITY RIFT</span> <span class="tag">'+escapeHtml(FORMATS[r.format]||'RIFT')+'</span> <span class="tag">'+escapeHtml(r.topic||'Random')+'</span><h3>'+escapeHtml(r.q)+'</h3><div class="small muted">BY '+escapeHtml(r.creator||'RIFT CREATOR')+'</div></div><div class="card-foot"><span class="small muted">'+a.views+' views · '+a.answers+' answers</span><span class="tag">Open ↗</span></div></article>'}).join('');
