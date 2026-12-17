@@ -946,7 +946,9 @@ let leaderboardCacheHtml='',leaderboardCacheAt=0,leaderboardRequest=0;
 async function loadLeaderboardPage(force=false){
  const box=document.getElementById('leaderboardPage');if(!box)return;
  if(!supabaseClient){box.innerHTML='<div class="empty">Community rankings need the RIFT database connection.</div>';return}
- box.innerHTML='<div class="empty">Calculating real community rankings…</div>';
+ const request=++leaderboardRequest;
+ if(!force&&leaderboardCacheHtml&&Date.now()-leaderboardCacheAt<120000){box.innerHTML=leaderboardCacheHtml;return}
+ if(!box.children.length)box.innerHTML='<div class="empty">Calculating real community rankings…</div>';
  try{
   const [rifts,unravels,daily,riftLikes,unravelLikes]=await Promise.all([
    fetchLeaderboardRows('rifts','id,creator_id'),
@@ -955,6 +957,7 @@ async function loadLeaderboardPage(force=false){
    fetchLeaderboardRows('rift_likes','rift_id'),
    fetchLeaderboardRows('unravel_likes','unravel_id')
   ]);
+  if(request!==leaderboardRequest)return;
   const stats=new Map(),riftOwners=new Map(),unravelOwners=new Map();
   const getStat=id=>{if(!stats.has(id))stats.set(id,{id,rifts:0,unravels:0,likes:0});return stats.get(id)};
   rifts.forEach(x=>{if(x.creator_id){getStat(x.creator_id).rifts++;riftOwners.set(x.id,x.creator_id)}});
@@ -965,7 +968,7 @@ async function loadLeaderboardPage(force=false){
   const ids=[...stats.keys()];
   if(!ids.length){box.innerHTML='<div class="empty">No community contributions yet. Be the first to make a RIFT.</div>';return}
   const {data:profiles,error}=await supabaseClient.from('profiles').select('id,username,display_name,avatar_url').in('id',ids);
-  if(error)throw error;
+  if(error)throw error;if(request!==leaderboardRequest)return;
   const users=new Map((profiles||[]).map(u=>[u.id,u]));
   const boards=[
    {key:'rifts',title:'Most Rifts',desc:'Creators shaping the questions.',unit:'RIFTS'},
