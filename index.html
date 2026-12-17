@@ -755,10 +755,11 @@ function openRift(id,from){
  const r=findRift(id);if(!r){toast('That Rift could not be found.');return}
  riftBack=from||'explore';if(sharedRifts.some(x=>x.id===String(id)))trackActivity(String(id),'view');
  const c=colors[r.color]||colors.violet,saved=getAnswers()[r.id];
+ currentRiftDetailId=String(r.id);
  document.getElementById('riftView').innerHTML=`<div class="rift-big"><div class="rift-preview" style="background:linear-gradient(145deg,${c[0]},#111019);border-color:${c[1]}"><span class="tag">COMMUNITY RIFT</span> <span class="tag">${escapeHtml(FORMATS[r.format])}</span> <span class="tag">${escapeHtml(r.topic||'Random')}</span>${r.badge?` <span class="tag">${escapeHtml(r.badge)}</span>`:''}<h2>${escapeHtml(r.q)}</h2><div class="small muted">BY ${escapeHtml(r.creator)}</div>${r.context?`<p class="muted">${escapeHtml(r.context)}</p>`:''}<div id="playArea" style="margin-top:16px">${playMarkup(r,false)}</div><div class="small muted" style="margin-top:14px">Your answer is an Unravel. Published answers appear on your profile.</div></div><div id="riftUnravels" style="margin-top:24px"></div></div>`;
  wirePlay(document.getElementById('playArea'),r,false,saved);loadRiftUnravels(r.id);show('rift');
 }
-let riftUnravelsLoadToken=0;
+let riftUnravelsLoadToken=0,currentRiftDetailId='';
 async function loadRiftUnravels(riftId){return window.loadRiftUnravels(riftId);
 }
 
@@ -1712,7 +1713,7 @@ async function loadUnravelFeed(reset=true){
 }
 function loadMoreUnravelFeed(){loadUnravelFeed(false)}
 function refreshUnravelSurfaces(riftId){
- if(document.getElementById('riftUnravels')?.isConnected)window.loadRiftUnravels(riftId);
+ if(activeViewName==='rift'&&currentRiftDetailId===String(riftId)&&document.getElementById('riftUnravels')?.isConnected)window.loadRiftUnravels(riftId);
  if(activeViewName==='unravels')loadUnravelFeed(true);
 }
 
