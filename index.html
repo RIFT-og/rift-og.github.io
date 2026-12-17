@@ -119,6 +119,7 @@ main{padding:50px 0 90px}.hero{padding:78px 0 90px;gap:70px}.hero h1{font-size:c
 .social-button.liked{border-color:#f08acb;color:#ffc2e8;background:#f08acb12}
 .comment-list{margin:10px 0 0 12px;padding-left:12px;border-left:1px solid #ffffff18}
 .comment-item{font-size:12px;color:#d4cedf;margin:7px 0;overflow-wrap:anywhere}
+.comment-thread{margin-left:14px;padding-left:12px;border-left:1px solid #ffffff14}.comment-thread>.comment-item{margin:8px 0}.comment-thread .muted{line-height:1.8}.reply-form{margin:8px 0 10px 8px}.reply-form[hidden]{display:none}
 .comment-item .muted{font-size:10px}
 .comment-form{display:flex;gap:8px;align-items:flex-end;margin-top:10px}
 .comment-form textarea{min-height:42px;max-height:100px}
@@ -1602,6 +1603,12 @@ async function toggleRiftLike(riftId){
  if(result.error){riftSocialError(result.error,'Could not update like');return}
  await loadRiftLikeState(riftId);
 }
+function renderUnravelCommentThread(cm,childrenByParent,userMap,riftId,depth=0){
+ const cu=userMap[cm.author_id]||{},nested=childrenByParent[cm.id]||[],canReply=!!currentRiftUser&&depth<8;
+ const actions=(currentRiftUser&&cm.author_id===currentRiftUser.id?' · <button class="ghost" onclick="deleteUnravelComment(\''+cm.id+'\',\''+riftId+'\')">Delete</button>':'')+(canReply?' · <button class="ghost" onclick="toggleUnravelReplyForm(\''+cm.id+'\')">Reply</button>':'');
+ const replyForm=canReply?'<div class="comment-form reply-form" id="reply-form-'+cm.id+'" hidden><textarea id="reply-'+cm.id+'" class="field" maxlength="1000" rows="2" placeholder="Reply to @'+escapeHtml(cu.username||'rift-user')+'…"></textarea><button class="social-button" onclick="postUnravelReply(\''+cm.id+'\',\''+cm.unravel_id+'\',\''+riftId+'\')">Reply</button></div>':'';
+ return '<div class="comment-thread"><div class="comment-item"><strong>@'+escapeHtml(cu.username||'rift-user')+'</strong> '+escapeHtml(cm.body)+'<div class="muted">'+new Date(cm.created_at).toLocaleString()+actions+'</div></div>'+replyForm+nested.map(child=>renderUnravelCommentThread(child,childrenByParent,userMap,riftId,depth+1)).join('')+'</div>';
+}
 window.loadRiftUnravels=async function(riftId){
  const box=document.getElementById('riftUnravels');if(!box||!supabaseClient)return;
  const {data:rows,error}=await supabaseClient.from('unravels').select('id,answer_text,reaction,created_at,author_id').eq('rift_id',riftId).order('created_at',{ascending:false}).limit(40);
@@ -1610,18 +1617,18 @@ window.loadRiftUnravels=async function(riftId){
  const ids=rows.map(x=>x.id),userIds=[...new Set(rows.map(x=>x.author_id))];
  const [likes,comments,users]=await Promise.all([
   supabaseClient.from('unravel_likes').select('unravel_id,user_id').in('unravel_id',ids).limit(5000),
-  supabaseClient.from('unravel_comments').select('id,unravel_id,author_id,body,created_at').in('unravel_id',ids).order('created_at',{ascending:true}).limit(1000),
+  supabaseClient.from('unravel_comments').select('id,unravel_id,parent_comment_id,author_id,body,created_at').in('unravel_id',ids).order('created_at',{ascending:true}).limit(1000),
   supabaseClient.from('profiles').select('id,username,display_name').in('id',userIds)
  ]);
  const likeRows=likes.data||[],commentRows=comments.data||[],userMap=Object.fromEntries((users.data||[]).map(x=>[x.id,x]));
  const likeCounts={},liked=new Set();likeRows.forEach(x=>{likeCounts[x.unravel_id]=(likeCounts[x.unravel_id]||0)+1;if(currentRiftUser&&x.user_id===currentRiftUser.id)liked.add(x.unravel_id)});
  const commentUsers=[...new Set(commentRows.map(x=>x.author_id).filter(x=>!userMap[x]))];
- let commentMap={};if(commentUsers.length){const {data}=await supabaseClient.from('profiles').select('id,username,display_name').in('id',commentUsers);(data||[]).forEach(x=>userMap[x.id]=x)}
- commentRows.forEach(x=>(commentMap[x.unravel_id]||(commentMap[x.unravel_id]=[])).push(x));
- box.innerHTML='<div class="section-title"><div><div class="eyebrow">COMMUNITY VOICES</div><h2>Unravels · '+rows.length+'</h2></div></div>'+rows.map(x=>{
-  const u=userMap[x.author_id]||{},commentsFor=commentMap[x.id]||[];
-  const commentsHtml=commentsFor.map(cm=>{const cu=userMap[cm.author_id]||{};return '<div class="comment-item"><strong>@'+escapeHtml(cu.username||'rift-user')+'</strong> '+escapeHtml(cm.body)+'<div class="muted">'+new Date(cm.created_at).toLocaleString()+(currentRiftUser&&cm.author_id===currentRiftUser.id?' · <button class="ghost" onclick="deleteUnravelComment(\''+cm.id+'\',\''+riftId+'\')">Delete</button>':'')+'</div></div>'}).join('');
-  return '<article class="unravel-card"><div class="small muted"><button type="button" class="unravel-author-link" onclick="show(\'profile\');viewRiftProfile(\''+escapeHtml(x.author_id)+'\',\'publicProfile\')">@'+escapeHtml(u.username||'rift-user')+'</button> · '+new Date(x.created_at).toLocaleDateString()+'</div><div class="unravel-answer">'+escapeHtml(x.answer_text)+'</div>'+(x.reaction?'<div class="play-note">✦ '+escapeHtml(x.reaction)+'</div>':'')+'<div class="social-actions"><button class="social-button '+(liked.has(x.id)?'liked':'')+'" onclick="toggleUnravelLike(\''+x.id+'\',\''+riftId+'\')">'+(liked.has(x.id)?'♥ Liked':'♡ Like')+'</button><span class="small muted">'+(likeCounts[x.id]||0)+' likes</span><button class="social-button" onclick="openRiftReport(\'unravel\',\''+x.id+'\',\''+x.author_id+'\',\'Unravel by @'+escapeHtml(u.username||'user')+'\')">Report</button></div><div class="comment-list">'+(commentsHtml||'<div class="small muted">No comments yet.</div>')+'</div>'+(currentRiftUser?'<div class="comment-form"><textarea id="comment-'+x.id+'" class="field" maxlength="1000" rows="2" placeholder="Add a thoughtful comment…"></textarea><button class="social-button" onclick="postUnravelComment(\''+x.id+'\',\''+riftId+'\')">Comment</button></div>':'<div class="small muted">Sign in to comment.</div>')+'</article>';
+ if(commentUsers.length){const {data}=await supabaseClient.from('profiles').select('id,username,display_name').in('id',commentUsers);(data||[]).forEach(x=>userMap[x.id]=x)}
+ const childrenByParent={};commentRows.forEach(x=>{const key=x.parent_comment_id||'root';(childrenByParent[key]||(childrenByParent[key]=[])).push(x)});
+ box.innerHTML='<div class="section-title"><div><div class="eyebrow">COMMUNITY VOICES</div><h2>Unravels · '+rows.length+'</h2><div class="small muted">Like an answer or jump into its conversation.</div></div></div>'+rows.map(x=>{
+  const u=userMap[x.author_id]||{},commentsFor=commentRows.filter(cm=>cm.unravel_id===x.id),roots=childrenByParent.root||[];
+  const thread=roots.filter(cm=>cm.unravel_id===x.id).map(cm=>renderUnravelCommentThread(cm,childrenByParent,userMap,riftId,0)).join('');
+  return '<article class="unravel-card"><div class="small muted"><button type="button" class="unravel-author-link" onclick="show(\'profile\');viewRiftProfile(\''+escapeHtml(x.author_id)+'\',\'publicProfile\')">@'+escapeHtml(u.username||'rift-user')+'</button> · '+new Date(x.created_at).toLocaleDateString()+'</div><div class="unravel-answer">'+escapeHtml(x.answer_text)+'</div>'+(x.reaction?'<div class="play-note">✦ '+escapeHtml(x.reaction)+'</div>':'')+'<div class="social-actions"><button class="social-button '+(liked.has(x.id)?'liked':'')+'" onclick="toggleUnravelLike(\''+x.id+'\',\''+riftId+'\')">'+(liked.has(x.id)?'♥ Liked':'♡ Like')+'</button><span class="small muted">'+(likeCounts[x.id]||0)+' likes</span><button class="social-button" onclick="openRiftReport(\'unravel\',\''+x.id+'\',\''+x.author_id+'\',\'Unravel by @'+escapeHtml(u.username||'user')+'\')">Report</button><span class="small muted">'+commentsFor.length+' '+(commentsFor.length===1?'reply':'replies')+'</span></div><div class="comment-list">'+(thread||'<div class="small muted">No replies yet. Start the conversation.</div>')+'</div>'+(currentRiftUser?'<div class="comment-form"><textarea id="comment-'+x.id+'" class="field" maxlength="1000" rows="2" placeholder="Share a thought…"></textarea><button class="social-button" onclick="postUnravelComment(\''+x.id+'\',\''+riftId+'\')">Comment</button></div>':'<div class="small muted">Sign in to join the conversation.</div>')+'</article>';
  }).join('');
 };
 async function toggleUnravelLike(unravelId,riftId){
@@ -1638,6 +1645,18 @@ async function postUnravelComment(unravelId,riftId){
  if(body.length>1000)return toast('Comments can be up to 1,000 characters.');
  const {error}=await supabaseClient.from('unravel_comments').insert({unravel_id:unravelId,author_id:currentRiftUser.id,body:body});
  if(error){riftSocialError(error,'Could not post comment');return}
+ loadRiftUnravels(riftId);
+}
+function toggleUnravelReplyForm(commentId){
+ const form=document.getElementById('reply-form-'+commentId);if(form)form.hidden=!form.hidden;
+}
+async function postUnravelReply(parentCommentId,unravelId,riftId){
+ if(!currentRiftUser){toast('Sign in to reply.');openWelcomeAuth('signin');return}
+ const input=document.getElementById('reply-'+parentCommentId),body=input?.value.trim()||'';
+ if(!body)return toast('Write a reply first.');
+ if(body.length>1000)return toast('Replies can be up to 1,000 characters.');
+ const {error}=await supabaseClient.from('unravel_comments').insert({unravel_id:unravelId,parent_comment_id:parentCommentId,author_id:currentRiftUser.id,body});
+ if(error){riftSocialError(error,'Could not post reply');return}
  loadRiftUnravels(riftId);
 }
 async function deleteUnravelComment(commentId,riftId){
