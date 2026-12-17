@@ -942,7 +942,8 @@ async function fetchLeaderboardRows(table,columns){
  }
  return rows;
 }
-async function loadLeaderboardPage(){
+let leaderboardCacheHtml='',leaderboardCacheAt=0,leaderboardRequest=0;
+async function loadLeaderboardPage(force=false){
  const box=document.getElementById('leaderboardPage');if(!box)return;
  if(!supabaseClient){box.innerHTML='<div class="empty">Community rankings need the RIFT database connection.</div>';return}
  box.innerHTML='<div class="empty">Calculating real community rankings…</div>';
@@ -978,7 +979,8 @@ async function loadLeaderboardPage(){
     return '<button class="leaderboard-entry" type="button" onclick="viewRiftProfile(\''+x.id+'\')"><span class="leaderboard-position">'+(i+1)+'</span><span class="leaderboard-avatar">'+avatarMarkup(u.avatar_url,u.username||'R')+'</span><span class="leaderboard-person"><strong>'+escapeHtml(name)+'</strong><small>'+escapeHtml(username)+'</small></span><b class="leaderboard-total">'+x[board.key].toLocaleString()+'</b></button>';
    }).join(''):'<div class="empty">No entries yet.</div>')+'</section>';
   }).join('')+'</div><p class="notice">Rankings use published Rifts, Unravels (including Daily RIFT answers), and genuine likes currently stored in RIFT.</p>';
- }catch(error){console.error('Leaderboard load failed:',error);box.innerHTML='<div class="empty">Could not load the rankings. Check database access and try refreshing.</div>'}
+  leaderboardCacheHtml=box.innerHTML;leaderboardCacheAt=Date.now();
+ }catch(error){if(request!==leaderboardRequest)return;console.error('Leaderboard load failed:',error);box.innerHTML='<div class="empty">Could not load the rankings. Check database access and try refreshing.</div>'}
 }
 async function viewRiftProfile(userId,targetId='publicProfile'){
  const out=document.getElementById(targetId);if(!out)return;out.innerHTML='<p class="muted">Loading profile…</p>';
