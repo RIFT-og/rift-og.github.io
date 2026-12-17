@@ -302,7 +302,7 @@ main{margin-left:248px;padding:48px clamp(24px,4vw,64px) 90px;min-height:100vh;b
    <div class="creator-divider"></div><div class="creator-step"><span>05</span><div><b>Personal reactions</b><small>Give answers a little personality.</small></div></div><div id="rulesBox"></div><button type="button" class="ghost creator-add-rule" id="addRuleBtn" onclick="addRule()">＋ Add a keyword reaction</button>
    <p class="notice">Match keywords in answers to show a custom reaction. Leave this section empty for a simple experience.</p>
    <label for="fallback">Default reaction · optional</label><input id="fallback" class="field" maxlength="200" placeholder="A little message for every answer…" oninput="updatePreview()">
-   <div class="creator-submit"><button class="primary" onclick="publishRift()">Publish my RIFT ↗</button><span>Preview it first. You can still edit everything.</span></div>
+   <div class="creator-submit"><button class="primary" onclick="publishRift()">Publish my RIFT ↗</button><span>Preview it first. You can still edit everything.</span></div><p class="notice" id="draftSaveStatus" aria-live="polite">Your draft is saved automatically on this device.</p>
    <p class="notice">Publishing requires a signed-in RIFT account. Your draft is preserved if publishing fails.</p>
   </div>
   <aside class="preview-live creator-preview"><div class="creator-preview-head"><div><div class="eyebrow">LIVE CANVAS</div><b>Your RIFT, in real time</b></div><span class="live-dot">● LIVE</span></div><div id="liveCard" class="rift-preview creator-live-card" style="margin-top:14px"><div class="small">COMMUNITY RIFT · DRAFT</div><h2 id="liveQuestion">Your question will appear here...</h2><div id="liveBy" class="small muted"></div><p id="liveDescription" class="muted small"></p><div id="livePlay" style="margin-top:14px"></div><div class="small muted" style="margin-top:14px">MADE IN RIFT CREATOR STUDIO</div></div><div class="creator-preview-tip">✦ <span>Try changing the border, colour, or decoration. Your design follows your RIFT everywhere.</span></div></aside>
@@ -757,6 +757,38 @@ function readDraft(){
  return {q:document.getElementById('qTitle').value.trim(),creator:document.getElementById('creatorName').value.trim(),color:document.getElementById('cardColor').value,format:f,options,rules,fallback:document.getElementById('fallback').value.trim(),topic:document.getElementById('riftTopic').value,context:document.getElementById('riftContext').value.trim(),border:document.getElementById('riftBorder').value,decoration:document.getElementById('riftDecoration').value,badge:document.getElementById('riftBadge').value.trim()};
 }
 let previewSaved='';
+const RIFT_DRAFT_KEY='riftCreatorDraftV1';
+function saveRiftDraft(){
+ try{
+  const draft=readDraft();
+  localStorage.setItem(RIFT_DRAFT_KEY,JSON.stringify(draft));
+  const status=document.getElementById('draftSaveStatus');
+  if(status)status.textContent='✓ Draft saved on this device';
+ }catch(error){
+  const status=document.getElementById('draftSaveStatus');
+  if(status)status.textContent='Draft could not be saved in this browser';
+ }
+}
+function restoreRiftDraft(){
+ try{
+  const raw=localStorage.getItem(RIFT_DRAFT_KEY);if(!raw)return false;
+  const d=JSON.parse(raw);if(!d||typeof d!=='object'||typeof d.q!=='string')return false;
+  const set=(id,value)=>{const el=document.getElementById(id);if(el&&typeof value==='string')el.value=value};
+  set('qTitle',d.q);set('creatorName',d.creator);set('riftContext',d.context);set('riftTopic',d.topic);set('answerType',d.format);set('opt0',d.options?.[0]);set('opt1',d.options?.[1]);set('opt2',d.options?.[2]);set('opt3',d.options?.[3]);set('fallback',d.fallback);set('riftBorder',d.border);set('riftDecoration',d.decoration);set('riftBadge',d.badge);
+  if(['text','choice','thisorthat'].includes(d.format))document.getElementById('answerType').value=d.format;
+  if(Array.isArray(d.rules)&&d.rules.length){
+   document.getElementById('rulesBox').innerHTML='';
+   d.rules.slice(0,MAX_RULES).forEach(rule=>addRule(typeof rule.k==='string'?rule.k:'',typeof rule.r==='string'?rule.r:''));
+  }
+  if(['violet','pink','mint','blue','sunset','mono'].includes(d.color))chooseRiftColor(d.color);
+  return true;
+ }catch(error){console.warn('Could not restore RIFT draft:',error);return false}
+}
+function clearRiftDraft(){
+ try{localStorage.removeItem(RIFT_DRAFT_KEY)}catch(error){}
+ const status=document.getElementById('draftSaveStatus');if(status)status.textContent='Your next RIFT will start fresh';
+}
+
 function updatePreview(){
  const d=readDraft(),c=colors[d.color];
  document.getElementById('liveQuestion').textContent=d.q||'Your question will appear here...';
@@ -794,6 +826,7 @@ async function publishRift(){
  if(publishButton){publishButton.disabled=false;publishButton.textContent='Post this RIFT ↗'}
  if(result.ok){
   toast('RIFT published to the shared Explore feed!');
+  clearRiftDraft();
   ['qTitle','riftContext','fallback','riftBadge','opt0','opt1','opt2','opt3'].forEach(i=>document.getElementById(i).value='');document.getElementById('riftTopic').value='Random';document.getElementById('riftBorder').value='glow';document.getElementById('riftDecoration').value='sparkles';chooseRiftColor('violet');
   document.getElementById('rulesBox').innerHTML='';addRule('','');
   previewSaved='';updatePreview();
@@ -1168,7 +1201,14 @@ document.getElementById('dailyAnswer')?.addEventListener('input',e=>{const count
 
 
 /* ============ Start ============ */
-addRule('','');onFormatChange();renderExplore();
+const restoredRiftDraft=restoreRiftDraft();
+if(!restoredRiftDraft)addRule('','');
+onFormatChange();renderExplore();
+const creatorPanel=document.querySelector('#create .creator-panel');
+creatorPanel?.addEventListener('input',saveRiftDraft);
+creatorPanel?.addEventListener('change',saveRiftDraft);
+creatorPanel?.addEventListener('click',event=>{if(event.target.closest('.creator-swatch,.creator-prompts,.creator-add-rule,.xbtn'))saveRiftDraft()});
+if(restoredRiftDraft){const status=document.getElementById('draftSaveStatus');if(status)status.textContent='↺ Your previous draft has been restored';}
 // Start authentication immediately; the Explore feed loads independently so a slow feed query cannot hold the login screen hostage.
 if(supabaseClient){
  supabaseClient.auth.onAuthStateChange((event)=>{if(['SIGNED_IN','TOKEN_REFRESHED','SIGNED_OUT','USER_UPDATED'].includes(event))setTimeout(()=>refreshRiftUser().catch(error=>console.error('Auth state refresh failed:',error)),0)});
