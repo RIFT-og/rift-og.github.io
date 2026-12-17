@@ -75,7 +75,8 @@ main{padding:50px 0 90px}.hero{padding:78px 0 90px;gap:70px}.hero h1{font-size:c
 .profile-tabs button{border:1px solid #ffffff14;background:#ffffff05;color:#aaa6b8;border-radius:12px;padding:11px 16px;font-weight:750}
 .profile-tabs button.active{background:#a78bfa20;border-color:#a78bfa77;color:#fff}
 .profile-section{display:none}.profile-section.active{display:block}
-.unravel-card{border:1px solid #ffffff14;background:linear-gradient(145deg,#171622,#101018);border-radius:18px;padding:19px;margin:12px 0}
+.unravel-card{border:1px solid #ffffff14;background:linear-gradient(145deg,#171622,#101018);border-radius:18px;padding:19px;margin:12px 0}.unravel-author-row{display:flex;align-items:center;gap:6px;margin-bottom:5px}.unravel-author-link{border:0;background:transparent;padding:0;color:#c7a8ff;font-size:12px;font-weight:800;cursor:pointer}.unravel-author-link:hover{color:#fff;text-decoration:underline;text-underline-offset:3px}
+
 .unravel-answer{font-size:16px;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0;color:#f0edf7}
 .unravel-question{color:#c8b3ff;font-size:12px;letter-spacing:.04em;margin-bottom:7px}
 .daily-head{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
@@ -720,7 +721,7 @@ async function loadRiftUnravels(riftId){
  const ids=[...new Set(rows.map(x=>x.author_id))];const {data:users}=await supabaseClient.from('profiles').select('id,username,display_name').in('id',ids);
  if(token!==riftUnravelsLoadToken||!box.isConnected)return;
  const map=Object.fromEntries((users||[]).map(u=>[u.id,u]));
- box.innerHTML=`<div class="section-title"><div><div class="eyebrow">COMMUNITY VOICES</div><h2>Unravels <span class="muted">· ${rows.length}</span></h2></div></div>`+rows.map(x=>{const u=map[x.author_id]||{};return `<article class="unravel-card"><div class="small muted">@${escapeHtml(u.username||'rift-user')} · ${new Date(x.created_at).toLocaleDateString()}</div><div class="unravel-answer">${escapeHtml(x.answer_text)}</div>${x.reaction?`<div class="play-note">✦ ${escapeHtml(x.reaction)}</div>`:''}</article>`}).join('');
+ box.innerHTML=`<div class="section-title"><div><div class="eyebrow">COMMUNITY VOICES</div><h2>Unravels <span class="muted">· ${rows.length}</span></h2></div></div>`+rows.map(x=>{const u=map[x.author_id]||{};return `<article class="unravel-card"><div class="unravel-author-row"><button type="button" class="unravel-author-link" onclick="show('profile');viewRiftProfile('${escapeHtml(x.author_id)}','publicProfile')">@${escapeHtml(u.username||'rift-user')}</button><span class="small muted">· ${new Date(x.created_at).toLocaleDateString()}</span></div><div class="unravel-answer">${escapeHtml(x.answer_text)}</div>${x.reaction?`<div class="play-note">✦ ${escapeHtml(x.reaction)}</div>`:''}</article>`}).join('');
 }
 
 /* ============ Creator Studio ============ */
