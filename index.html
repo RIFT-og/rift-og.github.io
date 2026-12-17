@@ -917,7 +917,7 @@ function updateRiftProfilePreview(){
  if(name)name.textContent=d||'Your display name';
  if(handle)handle.textContent='@'+(u||'your_username');
  if(about)about.textContent=b||'Your bio will appear here.';
- if(avatar)avatar.textContent=(d||u||'R').trim().charAt(0).toUpperCase();
+ if(avatar&&!document.getElementById('avatarFile')?.files?.[0])avatar.textContent=(d||u||'R').trim().charAt(0).toUpperCase();
  const uc=document.getElementById('profileUsernameCount'),dc=document.getElementById('profileDisplayCount'),bc=document.getElementById('profileBioCount');
  if(uc)uc.textContent=u.length+' / 20 username';
  if(dc)dc.textContent=d.length+' / 40 name';
@@ -1274,7 +1274,8 @@ document.addEventListener('DOMContentLoaded',()=>{
   if(file.size>3*1024*1024){input.value='';toast('Profile pictures must be 3 MB or smaller.');return}
   if(!/^image\/(png|jpeg|webp|gif)$/.test(file.type)){input.value='';toast('Choose a PNG, JPG, WEBP or GIF image.');return}
   const reader=new FileReader();
-  reader.onload=()=>{const avatar=document.getElementById('signedAvatar');if(avatar)avatar.innerHTML='<img src="'+reader.result+'" alt="Selected profile picture preview">';toast('Preview updated. Save your profile to apply it.')};
+  reader.onload=()=>{const markup='<img src="'+reader.result+'" alt="Selected profile picture preview">';const avatar=document.getElementById('signedAvatar');const live=document.getElementById('profilePreviewAvatar');if(avatar)avatar.innerHTML=markup;if(live)live.innerHTML=markup;toast('Profile picture preview updated. Save your profile to apply it.')};
+  reader.onerror=()=>toast('Could not preview that image. Please choose another file.');
   reader.readAsDataURL(file);
  });
 });
