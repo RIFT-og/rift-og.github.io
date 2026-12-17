@@ -440,21 +440,28 @@ function getVisitorId(){
  if(!id){id=crypto.randomUUID?crypto.randomUUID():('v-'+Date.now()+'-'+Math.random().toString(16).slice(2));localStorage.setItem('riftVisitorId',id)}
  return id;
 }
-async function loadSharedActivity(){
+let sharedActivityRequest=null,sharedActivityLoadedAt=0;
+async function loadSharedActivity(force=false){
  if(!supabaseClient){sharedActivity={};return}
- try{
-  const {data,error}=await supabaseClient.from('rift_activity_summary').select('rift_id,activity_type,event_count');
-  if(error)throw error;
-  const next={};
-  (data||[]).forEach(row=>{
-   if(!next[row.rift_id])next[row.rift_id]={views:0,answers:0,score:0};
-   const count=Number(row.event_count)||0;
-   if(row.activity_type==='view')next[row.rift_id].views+=count;
-   if(row.activity_type==='answer')next[row.rift_id].answers+=count;
-  });
-  Object.values(next).forEach(a=>a.score=a.views+a.answers*3);
-  sharedActivity=next;
- }catch(error){console.error('Could not load RIFT activity:',error)}
+ if(!force&&sharedActivityLoadedAt&&Date.now()-sharedActivityLoadedAt<20000)return;
+ if(sharedActivityRequest)return sharedActivityRequest;
+ sharedActivityRequest=(async()=>{
+  try{
+   const {data,error}=await supabaseClient.from('rift_activity_summary').select('rift_id,activity_type,event_count');
+   if(error)throw error;
+   const next={};
+   (data||[]).forEach(row=>{
+    if(!next[row.rift_id])next[row.rift_id]={views:0,answers:0,score:0};
+    const count=Number(row.event_count)||0;
+    if(row.activity_type==='view')next[row.rift_id].views+=count;
+    if(row.activity_type==='answer')next[row.rift_id].answers+=count;
+   });
+   Object.values(next).forEach(a=>a.score=a.views+a.answers*3);
+   sharedActivity=next;sharedActivityLoadedAt=Date.now();
+  }catch(error){console.error('Could not load RIFT activity:',error)}
+  finally{sharedActivityRequest=null}
+ })();
+ return sharedActivityRequest;
 }
 async function trackActivity(riftId,type){
  if(!supabaseClient||!riftId||!['view','answer'].includes(type))return;
@@ -464,7 +471,7 @@ async function trackActivity(riftId,type){
    {onConflict:'rift_id,visitor_id,activity_type',ignoreDuplicates:true}
   );
   if(error)throw error;
-  await loadSharedActivity();
+  await loadSharedActivity(true);
   if(document.getElementById('explore').classList.contains('active'))renderExplore();
  }catch(error){console.warn('Could not record RIFT activity:',error)}
 }
@@ -486,17 +493,23 @@ function personalizedRifts(rifts){
 }
 
 /* ============ Shared Rifts (Supabase) ============ */
-async function loadSharedRifts(){
+let sharedRiftsRequest=null,sharedRiftsLoadedAt=0;
+async function loadSharedRifts(force=false){
  if(!supabaseClient){sharedRifts=[];return}
- try{
-  const {data,error}=await supabaseClient.from('rifts').select('id,rift_data,created_at').order('created_at',{ascending:false}).limit(200);
-  if(error)throw error;
-  sharedRifts=(data||[]).map(row=>normalizeRift({...row.rift_data,id:row.id}));
-  sharedLoadError=false;
- }catch(error){
-  console.error('Could not load shared Rifts:',error);
-  sharedLoadError=true;
- }
+ if(!force&&sharedRiftsLoadedAt&&Date.now()-sharedRiftsLoadedAt<20000)return;
+ if(sharedRiftsRequest)return sharedRiftsRequest;
+ sharedRiftsRequest=(async()=>{
+  try{
+   const {data,error}=await supabaseClient.from('rifts').select('id,rift_data,created_at').order('created_at',{ascending:false}).limit(200);
+   if(error)throw error;
+   sharedRifts=(data||[]).map(row=>normalizeRift({...row.rift_data,id:row.id}));
+   sharedLoadError=false;sharedRiftsLoadedAt=Date.now();
+  }catch(error){
+   console.error('Could not load shared Rifts:',error);
+   sharedLoadError=true;
+  }finally{sharedRiftsRequest=null}
+ })();
+ return sharedRiftsRequest;
 }
 async function publishSharedRift(rift){
  if(!supabaseClient)return {ok:false,reason:'not-configured'};
@@ -588,7 +601,7 @@ async function refreshExplore(){
  const button=document.querySelector('#explore .formgrid button');
  if(button){button.disabled=true;button.textContent='Refreshing…'}
  exploreRefreshPromise=(async()=>{
-  try{await Promise.all([loadSharedRifts(),loadSharedActivity()]);renderExplore()}
+  try{await Promise.all([loadSharedRifts(true),loadSharedActivity(true)]);renderExplore()}
   catch(error){console.error('Explore refresh failed:',error);toast('Explore could not refresh. Your current feed is still available.');renderExplore()}
   finally{if(button){button.disabled=false;button.textContent='↻ Refresh'}exploreRefreshPromise=null}
  })();
