@@ -1674,10 +1674,17 @@ async function loadUnravelFeed(reset=true){
    supabaseClient.from('unravel_comments').select('id,unravel_id,parent_comment_id,author_id,body,created_at').in('unravel_id',ids).order('created_at',{ascending:true}).limit(1500),
    supabaseClient.from('profiles').select('id,username,display_name').in('id',userIds)
   ]);
+  for(const result of [likes,comments,users])if(result.error)throw result.error;
   const allComments=comments.data||[],userMap=Object.fromEntries((users.data||[]).map(u=>[u.id,u]));
   const missing=[...new Set(allComments.map(x=>x.author_id).filter(id=>!userMap[id]))];
   if(missing.length){const {data}=await supabaseClient.from('profiles').select('id,username,display_name').in('id',missing);(data||[]).forEach(u=>userMap[u.id]=u)}
   const likeRows=likes.data||[],riftMap=Object.fromEntries(sharedRifts.filter(r=>riftIds.includes(r.id)).map(r=>[r.id,r]));
+  const missingRifts=riftIds.filter(id=>!riftMap[id]);
+  if(missingRifts.length){
+   const {data:olderRifts,error:riftError}=await supabaseClient.from('rifts').select('id,rift_data').in('id',missingRifts);
+   if(riftError)throw riftError;
+   (olderRifts||[]).forEach(row=>{riftMap[String(row.id)]=normalizeRift({...row.rift_data,id:row.id})});
+  }
   const commentByUnravel={},likeCount={},liked=new Set(),childrenByParent={};
   allComments.forEach(cm=>{(commentByUnravel[cm.unravel_id]||(commentByUnravel[cm.unravel_id]=[])).push(cm);const key=cm.parent_comment_id||'root';(childrenByParent[key]||(childrenByParent[key]=[])).push(cm)});
   likeRows.forEach(l=>{likeCount[l.unravel_id]=(likeCount[l.unravel_id]||0)+1;if(currentRiftUser&&l.user_id===currentRiftUser.id)liked.add(l.unravel_id)});
