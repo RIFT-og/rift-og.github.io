@@ -892,6 +892,8 @@ async function refreshRiftUser(){
   document.getElementById('editDisplayName').value=profile?.display_name||user.user_metadata?.full_name||user.user_metadata?.name||'';
   document.getElementById('editBio').value=profile?.bio||'';
   updateRiftProfilePreview();
+  const profilePreviewAvatar=document.getElementById('profilePreviewAvatar');
+  if(profilePreviewAvatar)profilePreviewAvatar.innerHTML=avatarMarkup(profile?.avatar_url??googleAvatar,username||'RIFT');
   const {data:privateProfile}=await supabaseClient.from('profile_private').select('gender').eq('user_id',user.id).maybeSingle();
   document.getElementById('editGender').value=privateProfile?.gender||'';
   document.getElementById('welcomeScreen').classList.add('hidden');
@@ -917,7 +919,7 @@ function updateRiftProfilePreview(){
  if(name)name.textContent=d||'Your display name';
  if(handle)handle.textContent='@'+(u||'your_username');
  if(about)about.textContent=b||'Your bio will appear here.';
- if(avatar&&!document.getElementById('avatarFile')?.files?.[0])avatar.textContent=(d||u||'R').trim().charAt(0).toUpperCase();
+ if(avatar&&!document.getElementById('avatarFile')?.files?.[0]&&!avatar.querySelector('img'))avatar.textContent=(d||u||'R').trim().charAt(0).toUpperCase();
  const uc=document.getElementById('profileUsernameCount'),dc=document.getElementById('profileDisplayCount'),bc=document.getElementById('profileBioCount');
  if(uc)uc.textContent=u.length+' / 20 username';
  if(dc)dc.textContent=d.length+' / 40 name';
@@ -1259,8 +1261,9 @@ async function removeAvatarPhoto(){
  if(error)return toast('Could not remove profile picture: '+error.message);
  currentRiftProfile=data;
  const input=document.getElementById('avatarFile');if(input)input.value='';
- const avatar=document.getElementById('signedAvatar');
+ const avatar=document.getElementById('signedAvatar'),preview=document.getElementById('profilePreviewAvatar');
  if(avatar)avatar.innerHTML=avatarMarkup('',data.username||'RIFT');
+ if(preview)preview.innerHTML=avatarMarkup('',data.display_name||data.username||'RIFT');
  toast('Profile picture removed.');
 }
 document.addEventListener('click',event=>{
