@@ -338,6 +338,8 @@ main{margin-left:248px;padding:48px clamp(24px,4vw,64px) 90px;min-height:100vh;b
      <div class="wide"><label for="editBio">About me</label><textarea id="editBio" class="field" maxlength="180" placeholder="A little about you…"></textarea><div class="field-hint">Up to 180 characters. Shown on your public profile.</div></div>
      <div class="wide"><label for="editGender">Gender <span class="muted">· optional, private</span></label><select id="editGender" class="field"><option value="">Prefer not to say</option><option value="female">Female</option><option value="male">Male</option><option value="nonbinary">Non-binary</option><option value="self_describe">Another identity</option></select><div class="field-hint">Only you can see this. You can leave it blank.</div></div>
     </div>
+    <div class="card" style="margin-top:16px;background:var(--panel2)" aria-live="polite"><div class="eyebrow">LIVE PROFILE PREVIEW</div><div style="display:flex;align-items:center;gap:12px;margin-top:10px"><div id="profilePreviewAvatar" class="avatar">R</div><div style="min-width:0"><strong id="profilePreviewName">Your display name</strong><div class="small muted" id="profilePreviewUsername">@your_username</div></div></div><p id="profilePreviewBio" class="muted" style="margin:12px 0 0;overflow-wrap:anywhere">Your bio will appear here.</p></div>
+    <div class="field-hint" style="display:flex;justify-content:space-between;gap:12px"><span id="profileUsernameCount">0 / 20</span><span id="profileDisplayCount">0 / 40</span><span id="profileBioCount">0 / 180</span></div>
     <button id="saveProfileButton" class="primary" style="margin-top:18px" onclick="saveRiftProfile()">Save profile changes</button>
    </div>
   </div>
@@ -889,6 +891,7 @@ async function refreshRiftUser(){
   document.getElementById('editUsername').value=needsSetup?'':username;
   document.getElementById('editDisplayName').value=profile?.display_name||user.user_metadata?.full_name||user.user_metadata?.name||'';
   document.getElementById('editBio').value=profile?.bio||'';
+  updateRiftProfilePreview();
   const {data:privateProfile}=await supabaseClient.from('profile_private').select('gender').eq('user_id',user.id).maybeSingle();
   document.getElementById('editGender').value=privateProfile?.gender||'';
   document.getElementById('welcomeScreen').classList.add('hidden');
@@ -906,6 +909,21 @@ async function signInWithGoogle(){
   if(error)throw error;
  }catch(e){toast('Google sign-in could not start: '+(e.message||'Please try again.'))}
 }
+function updateRiftProfilePreview(){
+ const username=document.getElementById('editUsername'),display=document.getElementById('editDisplayName'),bio=document.getElementById('editBio');
+ if(!username||!display||!bio)return;
+ const u=username.value.trim().replace(/^@/,''),d=display.value.trim(),b=bio.value.trim();
+ const name=document.getElementById('profilePreviewName'),handle=document.getElementById('profilePreviewUsername'),about=document.getElementById('profilePreviewBio'),avatar=document.getElementById('profilePreviewAvatar');
+ if(name)name.textContent=d||'Your display name';
+ if(handle)handle.textContent='@'+(u||'your_username');
+ if(about)about.textContent=b||'Your bio will appear here.';
+ if(avatar)avatar.textContent=(d||u||'R').trim().charAt(0).toUpperCase();
+ const uc=document.getElementById('profileUsernameCount'),dc=document.getElementById('profileDisplayCount'),bc=document.getElementById('profileBioCount');
+ if(uc)uc.textContent=u.length+' / 20 username';
+ if(dc)dc.textContent=d.length+' / 40 name';
+ if(bc)bc.textContent=b.length+' / 180 bio';
+}
+['editUsername','editDisplayName','editBio'].forEach(id=>document.getElementById(id)?.addEventListener('input',updateRiftProfilePreview));
 async function saveRiftProfile(){
  if(!currentRiftUser)return toast('Continue with Google to edit your profile.');
  const username=document.getElementById('editUsername').value.trim().toLowerCase().replace(/^@/,''),display_name=document.getElementById('editDisplayName').value.trim(),bio=document.getElementById('editBio').value.trim(),gender=document.getElementById('editGender').value;
@@ -924,7 +942,7 @@ async function saveRiftProfile(){
  if(error){if(error.code==='23505')return toast('That username is already taken.');return toast('Could not save profile: '+error.message)}
  const {error:privateError}=await supabaseClient.from('profile_private').upsert({user_id:currentRiftUser.id,gender:gender||null},{onConflict:'user_id'});
  if(privateError)return toast('Public profile saved, but private gender could not be saved: '+privateError.message);
- currentRiftProfile=data;toast('RIFT profile saved.');await refreshRiftUser();show('home');
+ currentRiftProfile=data;updateRiftProfilePreview();toast('RIFT profile saved.');await refreshRiftUser();show('home');
 }
 async function riftSignOut(){if(!supabaseClient)return;const {error}=await supabaseClient.auth.signOut();if(error)return toast(error.message);currentRiftUser=null;currentRiftProfile=null;guestMode=false;document.getElementById('publicProfile').innerHTML='';toast('Signed out.');await refreshRiftUser()}
 let peopleDirectoryRows=[],peopleDirectoryLoaded=false,peopleDirectoryRequest=0,peopleDirectoryOffset=0,peopleDirectoryHasMore=false,peopleDirectoryTotal=0,peopleDirectorySearchTerm='';
