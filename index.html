@@ -271,7 +271,7 @@ main{margin-left:248px;padding:48px clamp(24px,4vw,64px) 90px;min-height:100vh;b
  </div>
  <div class="formgrid" style="margin:12px 0"><input id="riftSearch" class="field" placeholder="Search Rifts, topics or creators…" oninput="renderExplore()" aria-label="Search Rifts"><select id="riftCategory" class="field" onchange="renderExplore()" aria-label="Filter by topic"><option value="">All topics</option><option>Life</option><option>Imagination</option><option>Opinions</option><option>Would You Rather</option><option>Stories</option><option>Pop Culture</option><option>Deep Thoughts</option><option>Random</option></select><button class="ghost" type="button" onclick="refreshExplore()">↻ Refresh</button></div>
  <p id="feedDescription" class="notice">Recently published community Rifts.</p>
- <div id="exploreList" class="grid"></div>
+ <div id="exploreList" class="grid" aria-live="polite" aria-relevant="additions text"></div>
 
   <div id="reportComposer" class="card report-composer" style="max-width:900px;margin-top:18px" hidden>
   <div class="eyebrow">COMMUNITY SAFETY</div><h3>Report content or an account</h3><p class="muted" id="reportTargetLabel">Reports are private and reviewed by the RIFT team.</p>
@@ -603,6 +603,10 @@ function cardMarkup(r,mine){
  const c=colors[r.color]||colors.violet,done=getAnswers()[r.id]!==undefined,a=activityFor(r);
  return `<article class="card rift-item card-click" data-open="${escapeHtml(r.id)}" tabindex="0" aria-label="Open Rift: ${escapeHtml(r.q)}"><div class="rift-preview" style="background:linear-gradient(145deg,${c[0]},#111019);border-color:${c[1]}" data-border="${escapeHtml(r.border||'glow')}" data-decoration="${r.decoration==='hearts'?'♡':r.decoration==='stars'?'✦':r.decoration==='orbit'?'◌':r.decoration==='minimal'?'':'✧'}"><span class="tag">${String(r.id).startsWith("s")?"CURATED SAMPLE":"COMMUNITY RIFT"}</span> <span class="tag">${escapeHtml(FORMATS[r.format])}</span> <span class="tag">${escapeHtml(r.topic||'Random')}</span><h3>${escapeHtml(r.q)}</h3><div class="small muted">BY ${escapeHtml(r.creator||'RIFT CREATOR')}</div></div><div class="card-foot"><span class="small ${done?'done':'muted'}">${done?'✓ You answered this':'Tap to answer'} · ${a.views} views · ${a.answers} answers</span><span>${mine?`<button class="ghost" data-del="${escapeHtml(r.id)}" aria-label="Delete this Rift">Delete</button> `:''}<span class="tag">Open ↗</span></span></div></article>`
 }
+function clearExploreFilters(){
+ const search=document.getElementById('riftSearch'),category=document.getElementById('riftCategory');
+ if(search)search.value='';if(category)category.value='';renderExplore();search?.focus();
+}
 function renderExplore(){
  const all=allRifts(),list=document.getElementById('exploreList');
  const status=!supabaseClient
@@ -620,7 +624,8 @@ function renderExplore(){
  const category=document.getElementById('riftCategory')?.value||'';
  const sorted=sortedBase.filter(r=>(!category||r.topic===category)&&(!query||[r.q,r.creator,r.topic,r.context].join(' ').toLowerCase().includes(query)));
  const forYouHint=exploreMode==='foryou'&&!Object.keys(getAnswers()).length?'<div class="notice" style="grid-column:1/-1">Your feed will get more personal as you answer Rifts. For now, community activity helps shape these picks.</div>':'';
- const nextMarkup=status+forYouHint+(sorted.map(r=>cardMarkup(r,false)).join('')||'<div class="empty">No Rifts yet. Create the first one.</div>')+(sharedRiftsHasMore?'<div style="grid-column:1/-1;display:flex;justify-content:center;padding:12px"><button class="ghost" id="loadMoreRifts" type="button" onclick="loadMoreSharedRifts()">Load more Rifts ↗</button></div>':'');
+ const emptyMarkup=(query||category)?'<div class="empty" style="grid-column:1/-1"><strong>No matching Rifts found.</strong><p>Try another search or topic, or clear your filters.</p><button class="ghost" type="button" onclick="clearExploreFilters()">Clear filters ↺</button></div>':'<div class="empty" style="grid-column:1/-1">No Rifts yet. Create the first one.</div>';
+ const nextMarkup=status+forYouHint+(sorted.map(r=>cardMarkup(r,false)).join('')||emptyMarkup)+(sharedRiftsHasMore?'<div style="grid-column:1/-1;display:flex;justify-content:center;padding:12px"><button class="ghost" id="loadMoreRifts" type="button" onclick="loadMoreSharedRifts()">Load more Rifts ↗</button></div>':'');
  if(list.dataset.renderedMarkup!==nextMarkup){list.innerHTML=nextMarkup;list.dataset.renderedMarkup=nextMarkup}
 }
 let exploreRefreshPromise=null;
