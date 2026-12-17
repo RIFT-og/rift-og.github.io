@@ -250,12 +250,13 @@ main{margin-left:248px;padding:48px clamp(24px,4vw,64px) 90px;min-height:100vh;b
 </section>
 <section class="view" id="people">
  <div class="eyebrow">FIND YOUR PEOPLE</div><h1 style="font-size:clamp(38px,6vw,60px)">Discover <span class="gradient">people.</span></h1>
- <p class="muted">Meet the voices behind RIFT. Browse the community or search by username.</p>
+ <p class="muted">Browse public profiles, find people by username or display name, and explore the voices behind RIFT.</p>
  <div class="ig-discover" style="margin-top:24px">
-  <div class="ig-search-head"><div><div class="eyebrow">COMMUNITY DIRECTORY</div><h2>Recommended voices</h2><p class="muted">Everyone in the directory, ranked by most PACTs received.</p></div><span class="ig-search-mark">✧</span></div>
-  <div class="ig-searchbar"><span aria-hidden="true">⌕</span><input id="peopleSearch" class="field" maxlength="30" placeholder="Search by name or username…" aria-label="Search people" oninput="filterPeopleDirectory()"><button class="ghost" type="button" onclick="loadPeopleDirectory(true)">↻ Refresh</button></div>
+  <div class="ig-search-head"><div><div class="eyebrow">COMMUNITY DIRECTORY</div><h2>Discover members</h2><p class="muted">Browse alphabetically. PACT totals stay private, so the directory never shows misleading counts.</p></div><span class="ig-search-mark">✧</span></div>
+  <div class="ig-searchbar"><span aria-hidden="true">⌕</span><input id="peopleSearch" class="field" maxlength="30" placeholder="Search by name or username…" aria-label="Search people" onkeydown="if(event.key==='Enter')searchPeopleDirectory()"><button class="ghost" type="button" onclick="searchPeopleDirectory()">Search</button><button class="ghost" type="button" onclick="loadPeopleDirectory(true)">↻ Refresh</button></div>
   <div class="small muted" id="peopleDirectoryCount" style="margin-top:14px">Loading community…</div>
   <div id="peopleDirectoryResults" class="ig-people-results" aria-live="polite"><div class="ig-search-hint">Loading RIFT members…</div></div>
+  <div class="row" style="justify-content:center;margin-top:16px"><button class="ghost" id="peopleDirectoryMore" type="button" onclick="loadMorePeopleDirectory()" hidden>Load more members ↗</button></div>
  </div>
  <div id="publicProfile" style="margin-top:24px"></div>
 </section>
@@ -868,28 +869,46 @@ async function saveRiftProfile(){
  currentRiftProfile=data;toast('RIFT profile saved.');await refreshRiftUser();show('home');
 }
 async function riftSignOut(){if(!supabaseClient)return;const {error}=await supabaseClient.auth.signOut();if(error)return toast(error.message);currentRiftUser=null;currentRiftProfile=null;guestMode=false;document.getElementById('publicProfile').innerHTML='';toast('Signed out.');await refreshRiftUser()}
-let peopleDirectoryRows=[],peopleDirectoryLoaded=false,peopleDirectoryRequest=0;
+let peopleDirectoryRows=[],peopleDirectoryLoaded=false,peopleDirectoryRequest=0,peopleDirectoryOffset=0,peopleDirectoryHasMore=false,peopleDirectoryTotal=0,peopleDirectorySearchTerm='';
 async function loadPeopleDirectory(force=false){
- const out=document.getElementById('peopleDirectoryResults'),count=document.getElementById('peopleDirectoryCount');if(!out)return;
+ const out=document.getElementById('peopleDirectoryResults');if(!out)return;
  if(!supabaseClient){out.innerHTML='<div class="ig-search-hint">Connect to RIFT to browse community accounts.</div>';return}
- if(peopleDirectoryLoaded&&!force){filterPeopleDirectory();return}
- const request=++peopleDirectoryRequest;out.innerHTML='<div class="ig-search-hint">Loading community members…</div>';
- const [{data:profiles,error:profileError},{data:pacts,error:pactError}]=await Promise.all([
-  supabaseClient.from('profiles').select('id,username,display_name,avatar_url').order('username',{ascending:true}).limit(1000),
-  supabaseClient.from('pacts').select('to_user').limit(10000)
- ]);
- if(request!==peopleDirectoryRequest)return;
- if(profileError||pactError){console.warn('People directory load failed:',profileError||pactError);out.innerHTML='<div class="ig-search-hint">Could not load the community directory. Please refresh.</div>';return}
- const pactCounts={};(pacts||[]).forEach(p=>{pactCounts[p.to_user]=(pactCounts[p.to_user]||0)+1});
- peopleDirectoryRows=(profiles||[]).filter(u=>!currentRiftUser||u.id!==currentRiftUser.id).map(u=>({...u,pactCount:pactCounts[u.id]||0})).sort((a,b)=>b.pactCount-a.pactCount||String(a.username||'').localeCompare(String(b.username||'')));
- peopleDirectoryLoaded=true;filterPeopleDirectory();
+ if(force){peopleDirectoryOffset=0;peopleDirectoryRows=[];peopleDirectoryLoaded=false;peopleDirectoryHasMore=false}
+ if(peopleDirectoryLoaded){renderPeopleDirectory();return}
+ await fetchPeopleDirectoryPage();
 }
-function filterPeopleDirectory(){
- const out=document.getElementById('peopleDirectoryResults'),count=document.getElementById('peopleDirectoryCount');if(!out)return;
- const term=(document.getElementById('peopleSearch')?.value||'').trim().toLowerCase().replace(/^@/,'');
- const rows=peopleDirectoryRows.filter(u=>!term||[u.username,u.display_name].join(' ').toLowerCase().includes(term));
- if(count)count.textContent=peopleDirectoryRows.length+' MEMBERS · SORTED BY PACTS RECEIVED';
- out.innerHTML=rows.length?rows.map((u,i)=>`<article class="ig-person"><div class="avatar">${avatarMarkup(u.avatar_url,u.username)}</div><div class="ig-person-info"><strong>${escapeHtml(u.display_name||u.username||'RIFT member')}</strong><span class="small muted">@${escapeHtml(u.username||'rift-user')} · ${u.pactCount} ${u.pactCount===1?'PACT':'PACTS'}</span></div><div class="row" style="gap:6px;flex-wrap:nowrap"><button class="ghost ig-person-open" type="button" onclick="viewRiftProfile('${u.id}')">View</button><button class="ghost" type="button" onclick="openMessageComposer('${u.id}','${escapeHtml(u.username||'RIFT member')}')">Message</button></div></article>`).join(''):'<div class="ig-search-hint">No members match that search.</div>';
+async function fetchPeopleDirectoryPage(){
+ const out=document.getElementById('peopleDirectoryResults');if(!out||!supabaseClient)return;
+ const request=++peopleDirectoryRequest,from=peopleDirectoryOffset,to=from+23;
+ if(from===0)out.innerHTML='<div class="ig-search-hint">Loading community members…</div>';
+ const query=supabaseClient.from('profiles').select('id,username,display_name,avatar_url',{count:'exact'}).order('username',{ascending:true}).order('id',{ascending:true}).range(from,to);
+ const {data:profiles,error,count}=peopleDirectorySearchTerm?await query.or('username.ilike.%'+peopleDirectorySearchTerm+'%,display_name.ilike.%'+peopleDirectorySearchTerm+'%'):await query;
+ if(request!==peopleDirectoryRequest)return;
+ if(error){console.warn('People directory load failed:',error);out.innerHTML='<div class="ig-search-hint">Could not load the community directory. Please refresh.</div>';return}
+ const page=(profiles||[]).filter(u=>!currentRiftUser||u.id!==currentRiftUser.id);
+ peopleDirectoryRows=from===0?page:peopleDirectoryRows.concat(page);
+ peopleDirectoryOffset=from+(profiles||[]).length;
+ peopleDirectoryTotal=count||0;
+ peopleDirectoryHasMore=(profiles||[]).length===24;
+ peopleDirectoryLoaded=true;
+ renderPeopleDirectory();
+}
+async function searchPeopleDirectory(){
+ const raw=(document.getElementById('peopleSearch')?.value||'').trim().replace(/^@/,'');
+ peopleDirectorySearchTerm=raw.replace(/[^a-zA-Z0-9 _.-]/g,'').slice(0,30);
+ peopleDirectoryOffset=0;peopleDirectoryRows=[];peopleDirectoryLoaded=false;peopleDirectoryHasMore=false;
+ await fetchPeopleDirectoryPage();
+}
+async function loadMorePeopleDirectory(){
+ if(!peopleDirectoryHasMore)return;
+ await fetchPeopleDirectoryPage();
+}
+function filterPeopleDirectory(){renderPeopleDirectory()}
+function renderPeopleDirectory(){
+ const out=document.getElementById('peopleDirectoryResults'),count=document.getElementById('peopleDirectoryCount'),more=document.getElementById('peopleDirectoryMore');if(!out)return;
+ if(count)count.textContent=peopleDirectoryRows.length+' LOADED · '+peopleDirectoryTotal+' MATCHING MEMBERS · '+(peopleDirectorySearchTerm?'SEARCH RESULTS':'A–Z DIRECTORY')+' · PACT TOTALS PRIVATE';
+ out.innerHTML=peopleDirectoryRows.length?peopleDirectoryRows.map(u=>`<article class="ig-person"><div class="avatar">${avatarMarkup(u.avatar_url,u.username)}</div><div class="ig-person-info"><strong>${escapeHtml(u.display_name||u.username||'RIFT member')}</strong><span class="small muted">@${escapeHtml(u.username||'rift-user')}</span></div><div class="row" style="gap:6px;flex-wrap:nowrap"><button class="ghost ig-person-open" type="button" onclick="viewRiftProfile('${u.id}')">View</button><button class="ghost" type="button" onclick="openMessageComposer('${u.id}','${escapeHtml(u.username||'RIFT member')}')">Message</button></div></article>`).join(''):'<div class="ig-search-hint">No members match that search.</div>';
+ if(more)more.hidden=!peopleDirectoryHasMore;
 }
 async function searchRiftUsers(){
  if(!supabaseClient)return toast('People search needs an account connection.');
