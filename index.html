@@ -669,12 +669,17 @@ function openRift(id,from){
  document.getElementById('riftView').innerHTML=`<div class="rift-big"><div class="rift-preview" style="background:linear-gradient(145deg,${c[0]},#111019);border-color:${c[1]}"><span class="tag">COMMUNITY RIFT</span> <span class="tag">${escapeHtml(FORMATS[r.format])}</span> <span class="tag">${escapeHtml(r.topic||'Random')}</span>${r.badge?` <span class="tag">${escapeHtml(r.badge)}</span>`:''}<h2>${escapeHtml(r.q)}</h2><div class="small muted">BY ${escapeHtml(r.creator)}</div>${r.context?`<p class="muted">${escapeHtml(r.context)}</p>`:''}<div id="playArea" style="margin-top:16px">${playMarkup(r,false)}</div><div class="small muted" style="margin-top:14px">Your answer is an Unravel. Published answers appear on your profile.</div></div><div id="riftUnravels" style="margin-top:24px"></div></div>`;
  wirePlay(document.getElementById('playArea'),r,false,saved);loadRiftUnravels(r.id);show('rift');
 }
+let riftUnravelsLoadToken=0;
 async function loadRiftUnravels(riftId){
  const box=document.getElementById('riftUnravels');if(!box||!supabaseClient)return;
+ const token=++riftUnravelsLoadToken;
  const {data,error}=await supabaseClient.from('unravels').select('answer_text,reaction,created_at,author_id').eq('rift_id',riftId).order('created_at',{ascending:false}).limit(30);
+ if(token!==riftUnravelsLoadToken||!box.isConnected)return;
  if(error){box.innerHTML='<div class="notice">Community Unravels could not load right now.</div>';return}
  const rows=data||[];if(!rows.length){box.innerHTML='<div class="empty">No Unravels yet. Be the first to answer.</div>';return}
- const ids=[...new Set(rows.map(x=>x.author_id))];const {data:users}=await supabaseClient.from('profiles').select('id,username,display_name').in('id',ids);const map=Object.fromEntries((users||[]).map(u=>[u.id,u]));
+ const ids=[...new Set(rows.map(x=>x.author_id))];const {data:users}=await supabaseClient.from('profiles').select('id,username,display_name').in('id',ids);
+ if(token!==riftUnravelsLoadToken||!box.isConnected)return;
+ const map=Object.fromEntries((users||[]).map(u=>[u.id,u]));
  box.innerHTML=`<div class="section-title"><div><div class="eyebrow">COMMUNITY VOICES</div><h2>Unravels <span class="muted">· ${rows.length}</span></h2></div></div>`+rows.map(x=>{const u=map[x.author_id]||{};return `<article class="unravel-card"><div class="small muted">@${escapeHtml(u.username||'rift-user')} · ${new Date(x.created_at).toLocaleDateString()}</div><div class="unravel-answer">${escapeHtml(x.answer_text)}</div>${x.reaction?`<div class="play-note">✦ ${escapeHtml(x.reaction)}</div>`:''}</article>`}).join('');
 }
 
@@ -1004,15 +1009,18 @@ async function viewRiftProfile(userId,targetId='publicProfile'){
  const token=profileLoadTokens[targetId]=(profileLoadTokens[targetId]||0)+1;
  if(!out.children.length)out.innerHTML='<p class="muted">Loading profile…</p>';
  const {data:user,error}=await supabaseClient.from('profiles').select('id,username,display_name,bio,avatar_url,banner_url').eq('id',userId).maybeSingle();if(token!==profileLoadTokens[targetId])return;if(error||!user){out.innerHTML='<div class="empty">Could not load that profile.</div>';return}
- const [{data:rifts,error:riftErr},{data:unravels,error:unravelErr},{data:dailyAnswers},{count:outgoingCount},{count:incomingCount}]=await Promise.all([
+ const [{data:rifts,error:riftErr},{data:unravels,error:unravelErr},{data:dailyAnswers},{count:outgoingCount},{count:incomingCount},existingPactResult]=await Promise.all([
   supabaseClient.from('rifts').select('id,rift_data,created_at').eq('creator_id',userId).order('created_at',{ascending:false}).limit(100),
   supabaseClient.from('unravels').select('id,rift_id,answer_text,reaction,created_at').eq('author_id',userId).order('created_at',{ascending:false}).limit(100),
   supabaseClient.from('daily_unravels').select('id,daily_rift_date,answer_text,created_at').eq('author_id',userId).order('created_at',{ascending:false}).limit(100),
   supabaseClient.from('pacts').select('id',{count:'exact',head:true}).eq('from_user',userId),
-  supabaseClient.from('pacts').select('id',{count:'exact',head:true}).eq('to_user',userId)
+  supabaseClient.from('pacts').select('id',{count:'exact',head:true}).eq('to_user',userId),
+  currentRiftUser&&currentRiftUser.id!==userId
+   ?supabaseClient.from('pacts').select('id').eq('from_user',currentRiftUser.id).eq('to_user',userId).maybeSingle()
+   :Promise.resolve({data:null,error:null})
  ]);
  if(token!==profileLoadTokens[targetId])return;
- let pact='';if(currentRiftUser&&currentRiftUser.id!==userId){const {data:existing}=await supabaseClient.from('pacts').select('id').eq('from_user',currentRiftUser.id).eq('to_user',userId).maybeSingle();pact=`<button class="primary" onclick="togglePact('${userId}',${!!existing})">${existing?'PACTED ✓':'PACT +'}</button>`}else if(!currentRiftUser){pact='<button class="ghost" onclick="openWelcomeAuth(\'signin\')">Sign in to PACT</button>'}
+ let pact='';if(currentRiftUser&&currentRiftUser.id!==userId){const existing=existingPactResult?.data;pact=`<button class="primary" onclick="togglePact('${userId}',${!!existing})">${existing?'PACTED ✓':'PACT +'}</button>`}else if(!currentRiftUser){pact='<button class="ghost" onclick="openWelcomeAuth(\'signin\')">Sign in to PACT</button>'}
  if(token!==profileLoadTokens[targetId])return;
  const riftRows=(rifts||[]).map(r=>normalizeRift({...r.rift_data,id:r.id}));
  const relatedIds=[...new Set((unravels||[]).map(x=>x.rift_id))];let related={};if(relatedIds.length){const {data:rr}=await supabaseClient.from('rifts').select('id,rift_data').in('id',relatedIds);related=Object.fromEntries((rr||[]).map(x=>[x.id,x.rift_data]));}
