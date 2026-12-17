@@ -1637,7 +1637,7 @@ window.loadRiftUnravels=async function(riftId){
  }).join('');
 };
 
-let unravelFeedMode='latest',unravelFeedRows=[],unravelFeedHasMore=false,unravelFeedOffset=0,unravelFeedBusy=false;
+let unravelFeedMode='latest',unravelFeedRows=[],unravelFeedHasMore=false,unravelFeedOffset=0,unravelFeedBusy=false,unravelFeedRefreshQueued=false;
 function setUnravelFeedMode(mode){unravelFeedMode=mode==='top'?'top':'latest';renderUnravelFeed()}
 function renderUnravelFeed(){
  const box=document.getElementById('unravelFeedList');if(!box)return;
@@ -1659,7 +1659,8 @@ function renderUnravelFeed(){
  const more=document.getElementById('unravelFeedMore');if(more)more.hidden=!unravelFeedHasMore;
 }
 async function loadUnravelFeed(reset=true){
- const box=document.getElementById('unravelFeedList');if(!box||!supabaseClient||unravelFeedBusy)return;
+ const box=document.getElementById('unravelFeedList');if(!box||!supabaseClient)return;
+ if(unravelFeedBusy){if(reset)unravelFeedRefreshQueued=true;return;}
  unravelFeedBusy=true;
  if(reset){unravelFeedOffset=0;unravelFeedRows=[];unravelFeedHasMore=false;box.innerHTML='<div class="empty">Loading community Unravels…</div>'}
  try{
@@ -1699,7 +1700,10 @@ async function loadUnravelFeed(reset=true){
  }catch(error){
   console.error('Could not load Unravels feed:',error);
   if(reset)box.innerHTML='<div class="notice">Unravels could not load right now. Try refreshing.</div>';
- }finally{unravelFeedBusy=false}
+ }finally{
+  unravelFeedBusy=false;
+  if(unravelFeedRefreshQueued){unravelFeedRefreshQueued=false;loadUnravelFeed(true)}
+ }
 }
 function loadMoreUnravelFeed(){loadUnravelFeed(false)}
 function refreshUnravelSurfaces(riftId){
