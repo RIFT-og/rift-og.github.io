@@ -1616,7 +1616,9 @@ function renderUnravelCommentThread(cm,childrenByParent,userMap,riftId,depth=0){
 }
 window.loadRiftUnravels=async function(riftId){
  const box=document.getElementById('riftUnravels');if(!box||!supabaseClient)return;
+ const requestToken=++riftUnravelsLoadToken;
  const {data:rows,error}=await supabaseClient.from('unravels').select('id,answer_text,reaction,created_at,author_id').eq('rift_id',riftId).order('created_at',{ascending:false}).limit(40);
+ if(requestToken!==riftUnravelsLoadToken||!box.isConnected)return;
  if(error){box.innerHTML='<div class="notice">Community Unravels could not load right now.</div>';return}
  if(!rows?.length){box.innerHTML='<div class="empty">No Unravels yet. Be the first to answer.</div>';return}
  const ids=rows.map(x=>x.id),userIds=[...new Set(rows.map(x=>x.author_id))];
@@ -1625,10 +1627,13 @@ window.loadRiftUnravels=async function(riftId){
   supabaseClient.from('unravel_comments').select('id,unravel_id,parent_comment_id,author_id,body,created_at').in('unravel_id',ids).order('created_at',{ascending:true}).limit(1000),
   supabaseClient.from('profiles').select('id,username,display_name').in('id',userIds)
  ]);
+ if(requestToken!==riftUnravelsLoadToken||!box.isConnected)return;
+ for(const result of [likes,comments,users])if(result.error){box.innerHTML='<div class="notice">Community Unravels could not load right now.</div>';return}
  const likeRows=likes.data||[],commentRows=comments.data||[],userMap=Object.fromEntries((users.data||[]).map(x=>[x.id,x]));
  const likeCounts={},liked=new Set();likeRows.forEach(x=>{likeCounts[x.unravel_id]=(likeCounts[x.unravel_id]||0)+1;if(currentRiftUser&&x.user_id===currentRiftUser.id)liked.add(x.unravel_id)});
  const commentUsers=[...new Set(commentRows.map(x=>x.author_id).filter(x=>!userMap[x]))];
- if(commentUsers.length){const {data}=await supabaseClient.from('profiles').select('id,username,display_name').in('id',commentUsers);(data||[]).forEach(x=>userMap[x.id]=x)}
+ if(commentUsers.length){const {data,error:profileError}=await supabaseClient.from('profiles').select('id,username,display_name').in('id',commentUsers);if(profileError){box.innerHTML='<div class="notice">Community Unravels could not load right now.</div>';return}(data||[]).forEach(x=>userMap[x.id]=x)}
+ if(requestToken!==riftUnravelsLoadToken||!box.isConnected)return;
  const childrenByParent={};commentRows.forEach(x=>{const key=x.parent_comment_id||'root';(childrenByParent[key]||(childrenByParent[key]=[])).push(x)});
  box.innerHTML='<div class="section-title"><div><div class="eyebrow">COMMUNITY VOICES</div><h2>Unravels · '+rows.length+'</h2><div class="small muted">Like an answer or jump into its conversation.</div></div></div>'+rows.map(x=>{
   const u=userMap[x.author_id]||{},commentsFor=commentRows.filter(cm=>cm.unravel_id===x.id),roots=childrenByParent.root||[];
