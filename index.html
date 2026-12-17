@@ -218,6 +218,33 @@ main{margin-left:248px;padding:48px clamp(24px,4vw,64px) 90px;min-height:100vh;b
 .view{transition:opacity .12s ease,transform .12s ease;will-change:auto}
 .view:not(.active){pointer-events:none}
 @media(prefers-reduced-motion:reduce){.view{transition:none!important;scroll-behavior:auto!important}}
+
+/* RIFT fluidity rework — consistent motion, feedback and lower-cost navigation */
+:root{color-scheme:dark;scrollbar-color:#514267 #0b0a10}
+html{scrollbar-gutter:stable;overscroll-behavior-y:contain}
+body{overscroll-behavior-x:none}
+button,.card-click,.opt,.field,.nav button,.social-button,.message-tool,.profile-tabs button{ -webkit-tap-highlight-color:transparent }
+button,.nav button,.ghost,.primary,.opt,.social-button,.message-tool,.profile-tabs button{transition:background-color .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease,transform .18s cubic-bezier(.2,.75,.25,1),filter .18s ease}
+button:active,.opt:active,.social-button:active{transform:scale(.975)}
+.primary:hover{box-shadow:0 9px 30px #8b5cf655;filter:brightness(1.08)}
+.nav button{position:relative;isolation:isolate}
+.nav button.active{box-shadow:inset 0 0 0 1px #a98ad844,0 4px 18px #8b5cf61a}
+.field, input, textarea, select{transition:border-color .18s ease,background-color .18s ease,box-shadow .18s ease}
+.field:focus,input:focus,textarea:focus,select:focus{border-color:#a98af0;box-shadow:0 0 0 3px #a98af01c}
+.card,.unravel-card,.leaderboard-card,.rift-identity-card,.creator-panel{transition:border-color .2s ease,box-shadow .2s ease,background-color .2s ease}
+.card-click{transform:translateZ(0);backface-visibility:hidden}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ .card-click:hover,.card-click:focus-visible{transform:translate3d(0,-3px,0);box-shadow:0 12px 34px #0005,0 0 0 1px #a98af022}
+ .unravel-card:hover,.leaderboard-card:hover{border-color:#725b91}
+ .social-button:hover,.message-tool:hover{transform:translateY(-1px)}
+ .avatar-menu button:hover,.emoji-picker button:hover{transform:translateY(-1px)}
+}
+.view.active{animation:rift-view-enter .2s cubic-bezier(.2,.75,.25,1) both}
+@keyframes rift-view-enter{from{opacity:0;transform:translate3d(0,6px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+#toast{backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 12px 38px #0007}
+:focus-visible{scroll-margin-block:120px}
+@media(max-width:760px){html{scrollbar-gutter:auto}.card-click:hover,.card-click:focus-visible{transform:none}.view.active{animation-duration:.14s}}
+@media(prefers-reduced-motion:reduce){.view.active{animation:none!important}button:active,.opt:active,.social-button:active{transform:none!important}}
 </style>
 </head>
 <body>
@@ -633,10 +660,16 @@ function matchReaction(r,answer){
 
 /* ============ Navigation ============ */
 let activeViewName='';
+const riftViewPanels=Array.from(document.querySelectorAll('.view'));
+const riftNavButtons=Array.from(document.querySelectorAll('.nav button'));
 function show(name){
  const navName=name==='rift'?riftBack:name;
- if(activeViewName!==name){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===name));activeViewName=name}
- document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===navName));
+ const changed=activeViewName!==name;
+ if(changed){
+  for(const panel of riftViewPanels)panel.classList.toggle('active',panel.id===name);
+  activeViewName=name;
+ }
+ for(const button of riftNavButtons)button.classList.toggle('active',button.dataset.view===navName);
  if(name==='home')loadHomePulse();
  if(name==='explore')renderExplore();
  if(name==='unravels')loadUnravelFeed();
@@ -646,7 +679,7 @@ function show(name){
  if(name==='reputation')loadReputationPage();
  if(name==='leaderboard')loadLeaderboardPage();
  if(name==='daily')loadDailyRift();
- if(window.scrollY>0)window.scrollTo({top:0,behavior:'auto'});
+ if(changed&&window.scrollY>0)window.scrollTo({top:0,behavior:'instant'});
 }
 document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.view)));
 document.getElementById('backBtn')?.addEventListener('click',()=>show(riftBack));
