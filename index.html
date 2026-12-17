@@ -230,7 +230,7 @@ main{margin-left:248px;padding:48px clamp(24px,4vw,64px) 90px;min-height:100vh;b
 <header>
  <div class="brand"><span class="symbol"></span>RIFT</div>
  <nav class="nav">
-  <button class="active" data-view="home">Home</button><button data-view="daily">Daily RIFT</button><button data-view="explore">Explore</button><button data-view="create">Create</button><button data-view="profile">My Profile</button><button data-view="achievements">Achievements</button><button data-view="reputation">Reputation</button><button data-view="leaderboard">Leaderboard</button><button data-view="messages">Messages</button><button data-view="account">Account</button>
+  <button class="active" data-view="home">Home</button><button data-view="daily">Daily RIFT</button><button data-view="explore">Explore</button><button data-view="people">People</button><button data-view="create">Create</button><button data-view="profile">My Profile</button><button data-view="achievements">Achievements</button><button data-view="reputation">Reputation</button><button data-view="leaderboard">Leaderboard</button><button data-view="messages">Messages</button><button data-view="account">Account</button>
  </nav>
  <button class="primary" onclick="show('create')">Make a RIFT ↗</button>
 </header>
@@ -248,14 +248,20 @@ main{margin-left:248px;padding:48px clamp(24px,4vw,64px) 90px;min-height:100vh;b
  <div class="dailybox" style="margin-top:20px"><div><span class="tag">THE DAILY QUESTION</span><div class="question" id="dailyQuestion">Loading today's RIFT…</div><p class="muted" id="dailyDescription">A fresh prompt for the whole RIFT community.</p></div><div><label for="dailyAnswer">Your Unravel</label><textarea id="dailyAnswer" class="field" maxlength="2000" placeholder="Put your answer into words…"></textarea><div class="row" style="justify-content:space-between;margin-top:10px"><span class="small muted" id="dailyCharCount">0 / 2000</span><button class="primary" id="dailySubmit" onclick="submitDaily()">Post my Unravel ↗</button></div><div id="dailyFeedback" class="answer-result" role="status"></div></div></div>
  <div class="section-title"><div><div class="eyebrow">THE COMMUNITY</div><h2>Today's Unravels</h2><p class="muted">Answers shared by the RIFT community.</p></div></div><div id="dailyUnravels"><div class="empty">Loading community answers…</div></div>
 </section>
+<section class="view" id="people">
+ <div class="eyebrow">FIND YOUR PEOPLE</div><h1 style="font-size:clamp(38px,6vw,60px)">Discover <span class="gradient">people.</span></h1>
+ <p class="muted">Meet the voices behind RIFT. Browse the community or search by username.</p>
+ <div class="ig-discover" style="margin-top:24px">
+  <div class="ig-search-head"><div><div class="eyebrow">COMMUNITY DIRECTORY</div><h2>Recommended voices</h2><p class="muted">Everyone in the directory, ranked by most PACTs received.</p></div><span class="ig-search-mark">✧</span></div>
+  <div class="ig-searchbar"><span aria-hidden="true">⌕</span><input id="peopleSearch" class="field" maxlength="30" placeholder="Search by name or username…" aria-label="Search people" oninput="filterPeopleDirectory()"><button class="ghost" type="button" onclick="loadPeopleDirectory(true)">↻ Refresh</button></div>
+  <div class="small muted" id="peopleDirectoryCount" style="margin-top:14px">Loading community…</div>
+  <div id="peopleDirectoryResults" class="ig-people-results" aria-live="polite"><div class="ig-search-hint">Loading RIFT members…</div></div>
+ </div>
+ <div id="publicProfile" style="margin-top:24px"></div>
+</section>
 <section class="view" id="explore">
  <div class="eyebrow">FIND YOUR NEXT RABBIT HOLE</div><h1 style="font-size:clamp(38px,6vw,60px)">Explore <span class="gradient">Rifts.</span></h1><p class="muted">Open a Rift to answer it and see how its creator reacts. Try the sample Rifts or create your own.</p>
- <div class="ig-discover">
-  <div class="ig-search-head"><div><div class="eyebrow">DISCOVER THE COMMUNITY</div><h2>Find people. Find your next Rift.</h2><p class="muted">Search RIFT usernames, then keep exploring the community feed below.</p></div><span class="ig-search-mark">⌕</span></div>
-  <div class="ig-searchbar"><span aria-hidden="true">⌕</span><input id="explorePeopleSearch" class="field" maxlength="30" placeholder="Search people by username…" aria-label="Search people by username" onkeydown="if(event.key==='Enter')searchExplorePeople()"><button class="primary" type="button" onclick="searchExplorePeople()">Search</button></div>
-  <div id="explorePeopleResults" class="ig-people-results" aria-live="polite"><div class="ig-search-hint">Type a username to discover people on RIFT.</div></div>
  <div id="publicProfile" style="margin-top:24px"></div>
- </div>
  <div class="ig-feed-heading"><div><div class="eyebrow">THE COMMUNITY FEED</div><h2>Lots to explore.</h2></div><span class="tag">RIFTS</span></div>
  <div class="row" style="margin:18px 0 14px">
   <button class="primary" id="feedLatest" type="button" onclick="setExploreMode('latest')">Latest</button>
@@ -557,6 +563,7 @@ function show(name){
  if(activeViewName!==name){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===name));activeViewName=name}
  document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===navName));
  if(name==='explore')renderExplore();
+ if(name==='people')loadPeopleDirectory();
  if(name==='profile'){if(currentRiftUser)viewRiftProfile(currentRiftUser.id,'myProfile');else document.getElementById('myProfile').innerHTML='<div class="empty">Sign in to see your profile and Unravels.</div>'}
  if(name==='achievements')loadAchievementPage();
  if(name==='reputation')loadReputationPage();
@@ -861,16 +868,28 @@ async function saveRiftProfile(){
  currentRiftProfile=data;toast('RIFT profile saved.');await refreshRiftUser();show('home');
 }
 async function riftSignOut(){if(!supabaseClient)return;const {error}=await supabaseClient.auth.signOut();if(error)return toast(error.message);currentRiftUser=null;currentRiftProfile=null;guestMode=false;document.getElementById('publicProfile').innerHTML='';toast('Signed out.');await refreshRiftUser()}
-async function searchExplorePeople(){
- const input=document.getElementById('explorePeopleSearch'),out=document.getElementById('explorePeopleResults');
- if(!input||!out)return;
- const term=input.value.trim().toLowerCase().replace(/^@/,'');
- if(term.length<2){out.innerHTML='<div class="ig-search-hint">Enter at least 2 characters to search usernames.</div>';return}
- if(!supabaseClient){out.innerHTML='<div class="ig-search-hint">Connect to RIFT to search community accounts.</div>';return}
- out.innerHTML='<div class="ig-search-hint">Finding people…</div>';
- const {data,error}=await supabaseClient.from('profiles').select('id,username,display_name,avatar_url').ilike('username','%'+term+'%').limit(12);
- if(error){console.warn('Explore people search failed:',error.message);out.innerHTML='<div class="ig-search-hint">People search is temporarily unavailable. Please try again.</div>';return}
- out.innerHTML=data?.length?data.map(u=>`<article class="ig-person"><div class="avatar">${avatarMarkup(u.avatar_url,u.username)}</div><div class="ig-person-info"><strong>${escapeHtml(u.display_name||u.username)}</strong><span class="small muted">@${escapeHtml(u.username)}</span></div><div class="row" style="gap:6px;flex-wrap:nowrap"><button class="ghost ig-person-open" type="button" onclick="viewRiftProfile('${u.id}')">View</button><button class="ghost" type="button" onclick="openMessageComposer('${u.id}','${escapeHtml(u.username)}')">Message</button></div></article>`).join(''):'<div class="ig-search-hint">No matching accounts yet. Try another username.</div>';
+let peopleDirectoryRows=[],peopleDirectoryLoaded=false,peopleDirectoryRequest=0;
+async function loadPeopleDirectory(force=false){
+ const out=document.getElementById('peopleDirectoryResults'),count=document.getElementById('peopleDirectoryCount');if(!out)return;
+ if(!supabaseClient){out.innerHTML='<div class="ig-search-hint">Connect to RIFT to browse community accounts.</div>';return}
+ if(peopleDirectoryLoaded&&!force){filterPeopleDirectory();return}
+ const request=++peopleDirectoryRequest;out.innerHTML='<div class="ig-search-hint">Loading community members…</div>';
+ const [{data:profiles,error:profileError},{data:pacts,error:pactError}]=await Promise.all([
+  supabaseClient.from('profiles').select('id,username,display_name,avatar_url').order('username',{ascending:true}).limit(1000),
+  supabaseClient.from('pacts').select('to_user').limit(10000)
+ ]);
+ if(request!==peopleDirectoryRequest)return;
+ if(profileError||pactError){console.warn('People directory load failed:',profileError||pactError);out.innerHTML='<div class="ig-search-hint">Could not load the community directory. Please refresh.</div>';return}
+ const pactCounts={};(pacts||[]).forEach(p=>{pactCounts[p.to_user]=(pactCounts[p.to_user]||0)+1});
+ peopleDirectoryRows=(profiles||[]).filter(u=>!currentRiftUser||u.id!==currentRiftUser.id).map(u=>({...u,pactCount:pactCounts[u.id]||0})).sort((a,b)=>b.pactCount-a.pactCount||String(a.username||'').localeCompare(String(b.username||'')));
+ peopleDirectoryLoaded=true;filterPeopleDirectory();
+}
+function filterPeopleDirectory(){
+ const out=document.getElementById('peopleDirectoryResults'),count=document.getElementById('peopleDirectoryCount');if(!out)return;
+ const term=(document.getElementById('peopleSearch')?.value||'').trim().toLowerCase().replace(/^@/,'');
+ const rows=peopleDirectoryRows.filter(u=>!term||[u.username,u.display_name].join(' ').toLowerCase().includes(term));
+ if(count)count.textContent=peopleDirectoryRows.length+' MEMBERS · SORTED BY PACTS RECEIVED';
+ out.innerHTML=rows.length?rows.map((u,i)=>`<article class="ig-person"><div class="avatar">${avatarMarkup(u.avatar_url,u.username)}</div><div class="ig-person-info"><strong>${escapeHtml(u.display_name||u.username||'RIFT member')}</strong><span class="small muted">@${escapeHtml(u.username||'rift-user')} · ${u.pactCount} ${u.pactCount===1?'PACT':'PACTS'}</span></div><div class="row" style="gap:6px;flex-wrap:nowrap"><button class="ghost ig-person-open" type="button" onclick="viewRiftProfile('${u.id}')">View</button><button class="ghost" type="button" onclick="openMessageComposer('${u.id}','${escapeHtml(u.username||'RIFT member')}')">Message</button></div></article>`).join(''):'<div class="ig-search-hint">No members match that search.</div>';
 }
 async function searchRiftUsers(){
  if(!supabaseClient)return toast('People search needs an account connection.');
