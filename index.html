@@ -236,7 +236,7 @@ main{margin-left:248px;padding:48px clamp(24px,4vw,64px) 90px;min-height:100vh;b
 <header>
  <div class="brand"><span class="symbol"></span>RIFT</div>
  <nav class="nav">
-  <button class="active" data-view="home">Home</button><button data-view="daily">Daily RIFT</button><button data-view="explore">Explore</button><button data-view="people">People</button><button data-view="create">Create</button><button data-view="profile">My Profile</button><button data-view="achievements">Achievements</button><button data-view="reputation">Reputation</button><button data-view="leaderboard">Leaderboard</button><button data-view="messages">Messages</button><button data-view="account">Account</button>
+  <button class="active" data-view="home">Home</button><button data-view="daily">Daily RIFT</button><button data-view="explore">Explore</button><button data-view="unravels">Unravels</button><button data-view="people">People</button><button data-view="create">Create</button><button data-view="profile">My Profile</button><button data-view="achievements">Achievements</button><button data-view="reputation">Reputation</button><button data-view="leaderboard">Leaderboard</button><button data-view="messages">Messages</button><button data-view="account">Account</button>
  </nav>
  <button class="primary" onclick="show('create')">Make a RIFT ↗</button>
 </header>
@@ -262,6 +262,20 @@ main{margin-left:248px;padding:48px clamp(24px,4vw,64px) 90px;min-height:100vh;b
  <div class="daily-head"><div><div class="eyebrow">ONE QUESTION. EVERY DAY.</div><h1 style="font-size:clamp(38px,6vw,60px);margin:8px 0">Daily <span class="gradient">RIFT.</span></h1><p class="muted">One shared prompt. Your answer becomes an Unravel on your profile.</p></div><div class="daily-meta"><span class="tag" id="dailyDate">TODAY</span><span class="tag" id="dailyCount">COMMUNITY ANSWERS</span></div></div>
  <div class="dailybox" style="margin-top:20px"><div><span class="tag">THE DAILY QUESTION</span><div class="question" id="dailyQuestion">Loading today's RIFT…</div><p class="muted" id="dailyDescription">A fresh prompt for the whole RIFT community.</p></div><div><label for="dailyAnswer">Your Unravel</label><textarea id="dailyAnswer" class="field" maxlength="2000" placeholder="Put your answer into words…"></textarea><div class="row" style="justify-content:space-between;margin-top:10px"><span class="small muted" id="dailyCharCount">0 / 2000</span><button class="primary" id="dailySubmit" onclick="submitDaily()">Post my Unravel ↗</button></div><div id="dailyFeedback" class="answer-result" role="status"></div></div></div>
  <div class="section-title"><div><div class="eyebrow">THE COMMUNITY</div><h2>Today's Unravels</h2><p class="muted">Answers shared by the RIFT community.</p></div></div><div id="dailyUnravels"><div class="empty">Loading community answers…</div></div>
+</section>
+<section class="view" id="unravels">
+ <div class="eyebrow">THE COMMUNITY CONVERSATION</div><h1 style="font-size:clamp(38px,6vw,60px)">Unravel <span class="gradient">together.</span></h1>
+ <p class="muted">Real answers from across RIFT. Find a perspective, like it, and join the conversation.</p>
+ <div class="ig-feed-heading" style="margin-top:26px"><div><div class="eyebrow">COMMUNITY ANSWERS</div><h2>What people are saying.</h2></div><span class="tag">UNRAVELS</span></div>
+ <div class="row" style="margin:16px 0;flex-wrap:wrap">
+  <button class="primary" id="unravelFeedLatest" type="button" onclick="setUnravelFeedMode('latest')">Latest</button>
+  <button class="ghost" id="unravelFeedTop" type="button" onclick="setUnravelFeedMode('top')">Most discussed</button>
+  <button class="ghost" type="button" onclick="loadUnravelFeed(true)">↻ Refresh</button>
+ </div>
+ <input id="unravelFeedSearch" class="field" maxlength="100" placeholder="Search answers, Rifts or people…" oninput="renderUnravelFeed()" aria-label="Search Unravels">
+ <div id="unravelFeedStatus" class="small muted" style="margin:12px 0" aria-live="polite">Loading community Unravels…</div>
+ <div id="unravelFeedList" style="max-width:900px" aria-live="polite"></div>
+ <div class="row" style="justify-content:center;margin:18px 0"><button id="unravelFeedMore" class="ghost" type="button" onclick="loadMoreUnravelFeed()" hidden>Load more Unravels ↗</button></div>
 </section>
 <section class="view" id="people">
  <div class="eyebrow">FIND YOUR PEOPLE</div><h1 style="font-size:clamp(38px,6vw,60px)">Discover <span class="gradient">people.</span></h1>
@@ -625,6 +639,7 @@ function show(name){
  document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===navName));
  if(name==='home')loadHomePulse();
  if(name==='explore')renderExplore();
+ if(name==='unravels')loadUnravelFeed();
  if(name==='people')loadPeopleDirectory();
  if(name==='profile'){if(currentRiftUser)viewRiftProfile(currentRiftUser.id,'myProfile');else document.getElementById('myProfile').innerHTML='<div class="empty">Sign in to see your profile and Unravels.</div>'}
  if(name==='achievements')loadAchievementPage();
@@ -744,17 +759,7 @@ function openRift(id,from){
  wirePlay(document.getElementById('playArea'),r,false,saved);loadRiftUnravels(r.id);show('rift');
 }
 let riftUnravelsLoadToken=0;
-async function loadRiftUnravels(riftId){
- const box=document.getElementById('riftUnravels');if(!box||!supabaseClient)return;
- const token=++riftUnravelsLoadToken;
- const {data,error}=await supabaseClient.from('unravels').select('answer_text,reaction,created_at,author_id').eq('rift_id',riftId).order('created_at',{ascending:false}).limit(30);
- if(token!==riftUnravelsLoadToken||!box.isConnected)return;
- if(error){box.innerHTML='<div class="notice">Community Unravels could not load right now.</div>';return}
- const rows=data||[];if(!rows.length){box.innerHTML='<div class="empty">No Unravels yet. Be the first to answer.</div>';return}
- const ids=[...new Set(rows.map(x=>x.author_id))];const {data:users}=await supabaseClient.from('profiles').select('id,username,display_name').in('id',ids);
- if(token!==riftUnravelsLoadToken||!box.isConnected)return;
- const map=Object.fromEntries((users||[]).map(u=>[u.id,u]));
- box.innerHTML=`<div class="section-title"><div><div class="eyebrow">COMMUNITY VOICES</div><h2>Unravels <span class="muted">· ${rows.length}</span></h2></div></div>`+rows.map(x=>{const u=map[x.author_id]||{};return `<article class="unravel-card"><div class="unravel-author-row"><button type="button" class="unravel-author-link" onclick="show('profile');viewRiftProfile('${escapeHtml(x.author_id)}','publicProfile')">@${escapeHtml(u.username||'rift-user')}</button><span class="small muted">· ${new Date(x.created_at).toLocaleDateString()}</span></div><div class="unravel-answer">${escapeHtml(x.answer_text)}</div>${x.reaction?`<div class="play-note">✦ ${escapeHtml(x.reaction)}</div>`:''}</article>`}).join('');
+async function loadRiftUnravels(riftId){return window.loadRiftUnravels(riftId);
 }
 
 /* ============ Creator Studio ============ */
@@ -1631,13 +1636,76 @@ window.loadRiftUnravels=async function(riftId){
   return '<article class="unravel-card"><div class="small muted"><button type="button" class="unravel-author-link" onclick="show(\'profile\');viewRiftProfile(\''+escapeHtml(x.author_id)+'\',\'publicProfile\')">@'+escapeHtml(u.username||'rift-user')+'</button> · '+new Date(x.created_at).toLocaleDateString()+'</div><div class="unravel-answer">'+escapeHtml(x.answer_text)+'</div>'+(x.reaction?'<div class="play-note">✦ '+escapeHtml(x.reaction)+'</div>':'')+'<div class="social-actions"><button class="social-button '+(liked.has(x.id)?'liked':'')+'" onclick="toggleUnravelLike(\''+x.id+'\',\''+riftId+'\')">'+(liked.has(x.id)?'♥ Liked':'♡ Like')+'</button><span class="small muted">'+(likeCounts[x.id]||0)+' likes</span><button class="social-button" onclick="openRiftReport(\'unravel\',\''+x.id+'\',\''+x.author_id+'\',\'Unravel by @'+escapeHtml(u.username||'user')+'\')">Report</button><span class="small muted">'+commentsFor.length+' '+(commentsFor.length===1?'reply':'replies')+'</span></div><div class="comment-list">'+(thread||'<div class="small muted">No replies yet. Start the conversation.</div>')+'</div>'+(currentRiftUser?'<div class="comment-form"><textarea id="comment-'+x.id+'" class="field" maxlength="1000" rows="2" placeholder="Share a thought…"></textarea><button class="social-button" onclick="postUnravelComment(\''+x.id+'\',\''+riftId+'\')">Comment</button></div>':'<div class="small muted">Sign in to join the conversation.</div>')+'</article>';
  }).join('');
 };
+
+let unravelFeedMode='latest',unravelFeedRows=[],unravelFeedHasMore=false,unravelFeedOffset=0,unravelFeedBusy=false;
+function setUnravelFeedMode(mode){unravelFeedMode=mode==='top'?'top':'latest';renderUnravelFeed()}
+function renderUnravelFeed(){
+ const box=document.getElementById('unravelFeedList');if(!box)return;
+ const search=(document.getElementById('unravelFeedSearch')?.value||'').trim().toLowerCase();
+ const latest=document.getElementById('unravelFeedLatest'),top=document.getElementById('unravelFeedTop');
+ if(latest)latest.className=unravelFeedMode==='latest'?'primary':'ghost';
+ if(top)top.className=unravelFeedMode==='top'?'primary':'ghost';
+ let rows=unravelFeedRows.slice();
+ if(unravelFeedMode==='top')rows.sort((a,b)=>(b._score||0)-(a._score||0)||new Date(b.created_at)-new Date(a.created_at));
+ if(search)rows=rows.filter(x=>[x.answer_text,x._rift?.q,x._user?.username,x._user?.display_name].join(' ').toLowerCase().includes(search));
+ const status=document.getElementById('unravelFeedStatus');
+ if(status)status.textContent=rows.length+' Unravels shown · '+(unravelFeedMode==='top'?'ranked by likes and replies':'newest first');
+ if(!rows.length){box.innerHTML='<div class="empty">'+(search?'No Unravels match that search.':'No community Unravels yet. Be the first to answer a RIFT.')+'</div>';return}
+ box.innerHTML=rows.map(x=>{
+  const u=x._user||{},r=x._rift||{},threads=x._threads||[];
+  const thread=threads.map(cm=>renderUnravelCommentThread(cm,x._children||{},x._commentUsers||{},x.rift_id,0)).join('');
+  return '<article class="unravel-card"><div class="small muted"><button type="button" class="unravel-author-link" onclick="show(\'profile\');viewRiftProfile(\''+escapeHtml(x.author_id)+'\',\'publicProfile\')">@'+escapeHtml(u.username||'rift-user')+'</button> · '+new Date(x.created_at).toLocaleString()+'</div><div class="unravel-question">IN RIFT: <button class="unravel-author-link" onclick="openRift(\''+x.rift_id+'\',\'unravels\')">'+escapeHtml(r.q||'Open original RIFT')+' ↗</button></div><div class="unravel-answer">'+escapeHtml(x.answer_text)+'</div>'+(x.reaction?'<div class="play-note">✦ '+escapeHtml(x.reaction)+'</div>':'')+'<div class="social-actions"><button class="social-button '+(x._liked?'liked':'')+'" onclick="toggleUnravelLike(\''+x.id+'\',\''+x.rift_id+'\')">'+(x._liked?'♥ Liked':'♡ Like')+'</button><span class="small muted">'+(x._likes||0)+' likes</span><span class="small muted">'+(x._commentCount||0)+' replies</span><button class="social-button" onclick="openRiftReport(\'unravel\',\''+x.id+'\',\''+x.author_id+'\',\'Unravel by @'+escapeHtml(u.username||'user')+'\')">Report</button></div><div class="comment-list">'+(thread||'<div class="small muted">No replies yet. Start the conversation.</div>')+'</div>'+(currentRiftUser?'<div class="comment-form"><textarea id="comment-'+x.id+'" class="field" maxlength="1000" rows="2" placeholder="Add to the conversation…"></textarea><button class="social-button" onclick="postUnravelComment(\''+x.id+'\',\''+x.rift_id+'\')">Comment</button></div>':'<div class="small muted">Sign in to join the conversation.</div>')+'</article>';
+ }).join('');
+ const more=document.getElementById('unravelFeedMore');if(more)more.hidden=!unravelFeedHasMore;
+}
+async function loadUnravelFeed(reset=true){
+ const box=document.getElementById('unravelFeedList');if(!box||!supabaseClient||unravelFeedBusy)return;
+ unravelFeedBusy=true;
+ if(reset){unravelFeedOffset=0;unravelFeedRows=[];unravelFeedHasMore=false;box.innerHTML='<div class="empty">Loading community Unravels…</div>'}
+ try{
+  const {data:rows,error}=await supabaseClient.from('unravels').select('id,rift_id,answer_text,reaction,created_at,author_id').order('created_at',{ascending:false}).range(unravelFeedOffset,unravelFeedOffset+29);
+  if(error)throw error;
+  const batch=rows||[];unravelFeedOffset+=batch.length;unravelFeedHasMore=batch.length===30;
+  if(!batch.length&&reset){box.innerHTML='<div class="empty">No community Unravels yet. Be the first to answer a RIFT.</div>';return}
+  const ids=batch.map(x=>x.id),userIds=[...new Set(batch.map(x=>x.author_id))],riftIds=[...new Set(batch.map(x=>x.rift_id))];
+  const [likes,comments,users]=await Promise.all([
+   supabaseClient.from('unravel_likes').select('unravel_id,user_id').in('unravel_id',ids).limit(5000),
+   supabaseClient.from('unravel_comments').select('id,unravel_id,parent_comment_id,author_id,body,created_at').in('unravel_id',ids).order('created_at',{ascending:true}).limit(1500),
+   supabaseClient.from('profiles').select('id,username,display_name').in('id',userIds)
+  ]);
+  const allComments=comments.data||[],userMap=Object.fromEntries((users.data||[]).map(u=>[u.id,u]));
+  const missing=[...new Set(allComments.map(x=>x.author_id).filter(id=>!userMap[id]))];
+  if(missing.length){const {data}=await supabaseClient.from('profiles').select('id,username,display_name').in('id',missing);(data||[]).forEach(u=>userMap[u.id]=u)}
+  const likeRows=likes.data||[],riftMap=Object.fromEntries(sharedRifts.filter(r=>riftIds.includes(r.id)).map(r=>[r.id,r]));
+  const commentByUnravel={},likeCount={},liked=new Set(),childrenByParent={};
+  allComments.forEach(cm=>{(commentByUnravel[cm.unravel_id]||(commentByUnravel[cm.unravel_id]=[])).push(cm);const key=cm.parent_comment_id||'root';(childrenByParent[key]||(childrenByParent[key]=[])).push(cm)});
+  likeRows.forEach(l=>{likeCount[l.unravel_id]=(likeCount[l.unravel_id]||0)+1;if(currentRiftUser&&l.user_id===currentRiftUser.id)liked.add(l.unravel_id)});
+  batch.forEach(x=>{
+   const commentsFor=commentByUnravel[x.id]||[],roots=commentsFor.filter(cm=>!cm.parent_comment_id);
+   x._user=userMap[x.author_id]||{};x._rift=riftMap[x.rift_id]||{};x._likes=likeCount[x.id]||0;x._liked=liked.has(x.id);
+   x._commentCount=commentsFor.length;x._score=x._likes*2+commentsFor.length*3;x._threads=roots;x._children=childrenByParent;
+   x._commentUsers=userMap;
+  });
+  unravelFeedRows=reset?batch:unravelFeedRows.concat(batch);
+  renderUnravelFeed();
+ }catch(error){
+  console.error('Could not load Unravels feed:',error);
+  if(reset)box.innerHTML='<div class="notice">Unravels could not load right now. Try refreshing.</div>';
+ }finally{unravelFeedBusy=false}
+}
+function loadMoreUnravelFeed(){loadUnravelFeed(false)}
+function refreshUnravelSurfaces(riftId){
+ if(document.getElementById('riftUnravels')?.isConnected)window.loadRiftUnravels(riftId);
+ if(activeViewName==='unravels')loadUnravelFeed(true);
+}
+
 async function toggleUnravelLike(unravelId,riftId){
  if(!currentRiftUser){toast('Sign in to like Unravels.');openWelcomeAuth('signin');return}
  const {data:mine,error}=await supabaseClient.from('unravel_likes').select('unravel_id').eq('unravel_id',unravelId).eq('user_id',currentRiftUser.id).maybeSingle();
  if(error){riftSocialError(error,'Could not check like');return}
  const result=mine?await supabaseClient.from('unravel_likes').delete().eq('unravel_id',unravelId).eq('user_id',currentRiftUser.id):await supabaseClient.from('unravel_likes').insert({unravel_id:unravelId,user_id:currentRiftUser.id});
  if(result.error){riftSocialError(result.error,'Could not update like');return}
- loadRiftUnravels(riftId);
+ refreshUnravelSurfaces(riftId);
 }
 async function postUnravelComment(unravelId,riftId){
  if(!currentRiftUser)return toast('Sign in to comment.');
@@ -1645,7 +1713,7 @@ async function postUnravelComment(unravelId,riftId){
  if(body.length>1000)return toast('Comments can be up to 1,000 characters.');
  const {error}=await supabaseClient.from('unravel_comments').insert({unravel_id:unravelId,author_id:currentRiftUser.id,body:body});
  if(error){riftSocialError(error,'Could not post comment');return}
- loadRiftUnravels(riftId);
+ refreshUnravelSurfaces(riftId);
 }
 function toggleUnravelReplyForm(commentId){
  const form=document.getElementById('reply-form-'+commentId);if(form)form.hidden=!form.hidden;
@@ -1657,13 +1725,13 @@ async function postUnravelReply(parentCommentId,unravelId,riftId){
  if(body.length>1000)return toast('Replies can be up to 1,000 characters.');
  const {error}=await supabaseClient.from('unravel_comments').insert({unravel_id:unravelId,parent_comment_id:parentCommentId,author_id:currentRiftUser.id,body});
  if(error){riftSocialError(error,'Could not post reply');return}
- loadRiftUnravels(riftId);
+ refreshUnravelSurfaces(riftId);
 }
 async function deleteUnravelComment(commentId,riftId){
  if(!currentRiftUser||!confirm('Delete your comment?'))return;
  const {error}=await supabaseClient.from('unravel_comments').delete().eq('id',commentId).eq('author_id',currentRiftUser.id);
  if(error){riftSocialError(error,'Could not delete comment');return}
- loadRiftUnravels(riftId);
+ refreshUnravelSurfaces(riftId);
 }
 setInterval(()=>{const explore=document.getElementById('explore');if(explore?.classList.contains('active'))refreshExplore()},180000);
 document.addEventListener('DOMContentLoaded',()=>{loadMessageCenter()});
