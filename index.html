@@ -21,11 +21,11 @@ main:focus{outline:none}
 /* Smoothness + accessibility pass */
 html{scroll-behavior:smooth;scroll-padding-top:96px}
 body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
-button,.card,.field,.opt,.nav button{transition:background-color .16s ease,border-color .16s ease,color .16s ease,box-shadow .16s ease,transform .16s ease}
+button,.card,.field,.opt,.nav button{transition:background-color .22s ease,border-color .22s ease,color .22s ease,box-shadow .22s ease,transform .22s cubic-bezier(.2,.75,.25,1)}
 button:active{transform:translateY(1px)}
 .field:focus-visible,button:focus-visible,[tabindex]:focus-visible{outline:2px solid #bda5ff;outline-offset:3px}
-.view.active{animation:rift-view-in .18s ease-out both}
-@keyframes rift-view-in{from{opacity:.72;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+.view.active{animation:rift-view-in .30s cubic-bezier(.2,.75,.25,1) both}
+@keyframes rift-view-in{from{opacity:.88;transform:translateY(8px);filter:blur(1px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
 .card{content-visibility:auto;contain-intrinsic-size:auto 250px}
 @media(max-width:760px){html{scroll-padding-top:120px}header{backdrop-filter:none;-webkit-backdrop-filter:none}.card{content-visibility:visible}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
