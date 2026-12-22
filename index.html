@@ -1173,6 +1173,7 @@ async function publishRift(){
  if(!currentRiftProfile?.username||/^user_[a-f0-9]{8}$/i.test(currentRiftProfile.username)){toast('Finish choosing your RIFT username first.');show('account');return}
  const d=readDraft();
  if(d.q.length<5){toast('Add a question first (at least 5 characters).');return}
+ if(!navigator.onLine){saveRiftDraft();toast('You’re offline. Your RIFT draft is saved on this device. Publish when you reconnect.');return}
  const opts=d.options.filter(Boolean);
  if(d.format==='choice'&&opts.length<2){toast('Multiple choice needs at least 2 options.');return}
  if(d.format==='thisorthat'&&opts.length<2){toast('This or that needs both choices filled in.');return}
