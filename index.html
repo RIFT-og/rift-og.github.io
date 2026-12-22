@@ -1878,7 +1878,9 @@ window.openRift=function(id,from){
  const actions=document.createElement('div');actions.className='social-actions';actions.id='riftLikeActions';
  actions.innerHTML='<button id="riftLikeButton" class="social-button" onclick="toggleRiftLike(\''+id+'\')">♡ Like</button><span class="small muted" id="riftLikeCount">Loading likes…</span><button class="social-button" onclick="openRiftReport(\'rift\',\''+id+'\',null,\'RIFT post\')">Report</button><div id="riftEmojiReactions" class="rift-emoji-reactions"><span class="small muted">Loading reactions…</span></div>';
  const play=preview.querySelector('#playArea');if(play)preview.insertBefore(actions,play);else preview.appendChild(actions);
- loadRiftLikeState(id);loadRiftReactionState(id);
+ const comments=document.createElement('section');comments.id='riftComments';comments.className='rift-comments';comments.style.marginTop='22px';
+ const unravels=document.getElementById('riftUnravels');if(unravels)unravels.parentNode.insertBefore(comments,unravels);
+ loadRiftLikeState(id);loadRiftReactionState(id);loadRiftComments(id);
 };
 async function loadRiftLikeState(riftId){
  const countEl=document.getElementById('riftLikeCount'),button=document.getElementById('riftLikeButton');if(!countEl||!button)return;
@@ -1889,6 +1891,51 @@ async function loadRiftLikeState(riftId){
  if(error){countEl.textContent='Likes unavailable';return}
  countEl.textContent=(count||0)+' likes';button.classList.toggle('liked',!!mine);button.textContent=mine?'♥ Liked':'♡ Like';
 }
+
+let riftCommentsLoadToken=0;
+function renderRiftCommentThread(cm,children,userMap,depth=0){
+ const u=userMap[cm.author_id]||{},nested=children[cm.id]||[],canReply=!!currentRiftUser&&depth<7;
+ const actions=(currentRiftUser&&cm.author_id===currentRiftUser.id?' · <button class="ghost" onclick="deleteRiftComment(\''+cm.id+'\',\''+cm.rift_id+'\')">Delete</button>':'')+(canReply?' · <button class="ghost" onclick="toggleRiftCommentReply(\''+cm.id+'\')">Reply</button>':'');
+ const form=canReply?'<div class="comment-form reply-form" id="rift-reply-form-'+cm.id+'" hidden><textarea id="rift-reply-'+cm.id+'" class="field" maxlength="1000" rows="2" placeholder="Reply to @'+escapeHtml(u.username||'rift-user')+'…"></textarea><button class="social-button" onclick="postRiftComment(\''+cm.rift_id+'\',\''+cm.id+'\')">Reply</button></div>':'';
+ return '<div class="comment-thread"><div class="comment-item"><strong>@'+escapeHtml(u.username||'rift-user')+'</strong> '+escapeHtml(cm.body)+'<div class="muted">'+new Date(cm.created_at).toLocaleString()+actions+'</div></div>'+form+nested.map(x=>renderRiftCommentThread(x,children,userMap,depth+1)).join('')+'</div>';
+}
+window.loadRiftComments=async function(riftId){
+ const box=document.getElementById('riftComments');if(!box||!supabaseClient)return;
+ const token=++riftCommentsLoadToken;
+ box.innerHTML='<div class="section-title"><div><div class="eyebrow">COMMUNITY CONVERSATION</div><h2>Replies</h2></div></div><div class="empty">Loading replies…</div>';
+ const {data:rows,error}=await supabaseClient.from('rift_comments').select('id,rift_id,author_id,body,parent_comment_id,created_at').eq('rift_id',riftId).order('created_at',{ascending:true}).limit(500);
+ if(token!==riftCommentsLoadToken||!box.isConnected)return;
+ if(error){box.innerHTML='<div class="notice">Replies could not load. Please try again. <button class="ghost" onclick="loadRiftComments(\''+riftId+'\')">Retry</button></div>';console.warn('RIFT comments load:',error);return}
+ const ids=[...new Set((rows||[]).map(x=>x.author_id))],users=ids.length?await supabaseClient.from('profiles').select('id,username,display_name').in('id',ids):{data:[],error:null};
+ if(token!==riftCommentsLoadToken||!box.isConnected)return;
+ if(users.error){box.innerHTML='<div class="notice">Reply authors could not load. <button class="ghost" onclick="loadRiftComments(\''+riftId+'\')">Retry</button></div>';return}
+ const userMap=Object.fromEntries((users.data||[]).map(x=>[x.id,x])),children={};
+ (rows||[]).forEach(x=>{const k=x.parent_comment_id||'root';(children[k]||(children[k]=[])).push(x)});
+ const composer=currentRiftUser
+  ? '<div class="comment-form"><textarea id="rift-comment-new" class="field" maxlength="1000" rows="3" placeholder="Add to the conversation…"></textarea><div class="row" style="justify-content:space-between;align-items:center"><span class="small muted">Be respectful. Up to 1,000 characters.</span><button class="social-button" onclick="postRiftComment(\''+riftId+'\',null)">Reply ↗</button></div></div>'
+  : '<div class="notice">Sign in to join the conversation.</div>';
+ const roots=(children.root||[]).filter(x=>x.rift_id===riftId);
+ box.innerHTML='<div class="section-title"><div><div class="eyebrow">COMMUNITY CONVERSATION</div><h2>Replies · '+(rows||[]).length+'</h2><div class="small muted">Discuss this RIFT with the community.</div></div></div>'+composer+(roots.length?roots.map(x=>renderRiftCommentThread(x,children,userMap,0)).join(''):'<div class="empty">No replies yet. Start the conversation.</div>');
+};
+window.toggleRiftCommentReply=function(commentId){const form=document.getElementById('rift-reply-form-'+commentId);if(form)form.hidden=!form.hidden};
+window.postRiftComment=async function(riftId,parentId){
+ if(!currentRiftUser){toast('Sign in to reply to Rifts.');openWelcomeAuth('signin');return}
+ const field=document.getElementById(parentId?'rift-reply-'+parentId:'rift-comment-new');if(!field)return;
+ const body=field.value.trim();if(!body||body.length>1000){toast('Write a reply between 1 and 1,000 characters.');return}
+ const button=field.parentElement.querySelector('button')||field.closest('.comment-form')?.querySelector('button');if(button)button.disabled=true;
+ const payload={rift_id:riftId,author_id:currentRiftUser.id,body,...(parentId?{parent_comment_id:parentId}:{})};
+ const {error}=await supabaseClient.from('rift_comments').insert(payload);
+ if(button)button.disabled=false;
+ if(error){riftSocialError(error,'Could not post reply');return}
+ toast('Reply posted.');await loadRiftComments(riftId);
+};
+window.deleteRiftComment=async function(commentId,riftId){
+ if(!currentRiftUser)return;
+ if(!confirm('Delete your reply?'))return;
+ const {error}=await supabaseClient.from('rift_comments').delete().eq('id',commentId).eq('author_id',currentRiftUser.id);
+ if(error){riftSocialError(error,'Could not delete reply');return}
+ toast('Reply deleted.');await loadRiftComments(riftId);
+};
 async function loadRiftReactionState(riftId){
  const box=document.getElementById('riftEmojiReactions');if(!box)return;
  const {data,error}=await supabaseClient.from('rift_reactions').select('user_id,emoji').eq('rift_id',riftId);
