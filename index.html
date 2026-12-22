@@ -790,6 +790,7 @@ async function openWireDiscussion(story){
  await loadWireDiscussion();
 }
 function closeWireDiscussion(){const overlay=document.getElementById('wireDiscussionOverlay');if(overlay)overlay.remove();activeWireStory=null}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.getElementById('wireDiscussionOverlay'))closeWireDiscussion()});
 async function loadWireDiscussion(){
  const box=document.getElementById('wireDiscussionPosts');if(!box||!activeWireStory||!supabaseClient)return;
  box.innerHTML='<div class="empty">Loading the conversation…</div>';
