@@ -82,7 +82,6 @@ main{padding:50px 0 90px}.hero{padding:78px 0 90px;gap:70px}.hero h1{font-size:c
 .daily-head{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
 .daily-meta{display:flex;gap:8px;flex-wrap:wrap}.daily-response{padding:14px 0;border-bottom:1px solid #ffffff12}.daily-response:last-child{border-bottom:0}
 .play-submit{margin-top:14px}.play-result{white-space:pre-wrap;line-height:1.6}
-@media(max-width:760px){.mind-layout{grid-template-columns:1fr!important}}
 @media(max-width:600px){.profile-tabs button{flex:1;padding:10px 8px;font-size:12px}.unravel-card{padding:15px}}
 
 /* RIFT social interaction layer */
@@ -263,8 +262,8 @@ button:active,.opt:active,.social-button:active{transform:scale(.975)}
 <div class="shell">
 <header>
  <div class="brand"><span class="symbol"></span>RIFT</div>
- <nav class="nav" aria-label="Main navigation">
-  <button class="active" data-view="home">Home</button><button data-view="mind">MIND</button><button data-view="profile">Profile</button>
+ <nav class="nav">
+  <button class="active" data-view="home">Home</button><button data-view="daily">Daily RIFT</button><button data-view="explore">Explore</button><button data-view="unravels">Unravels</button><button data-view="people">People</button><button data-view="create">Create</button><button data-view="profile">My Profile</button><button data-view="achievements">Achievements</button><button data-view="reputation">Reputation</button><button data-view="leaderboard">Leaderboard</button><button data-view="messages">Messages</button><button data-view="account">Account</button>
  </nav>
  <button class="primary" onclick="show('create')">Make a RIFT ↗</button>
 </header>
@@ -365,34 +364,6 @@ button:active,.opt:active,.social-button:active{transform:scale(.975)}
   <aside class="preview-live creator-preview"><div class="creator-preview-head"><div><div class="eyebrow">LIVE CANVAS</div><b>Your RIFT, in real time</b></div><span class="live-dot">● LIVE</span></div><div id="liveCard" class="rift-preview creator-live-card" style="margin-top:14px"><div class="small">COMMUNITY RIFT · DRAFT</div><h2 id="liveQuestion">Your question will appear here...</h2><div id="liveBy" class="small muted"></div><p id="liveDescription" class="muted small"></p><div id="livePlay" style="margin-top:14px"></div><div class="small muted" style="margin-top:14px">MADE IN RIFT CREATOR STUDIO</div></div><div class="creator-preview-tip">✦ <span>Try changing the border, colour, or decoration. Your design follows your RIFT everywhere.</span></div></aside>
  </div>
 </section>
-<section class="view" id="mind">
- <div class="eyebrow">PRIVATE SPACE · ONLY YOU</div>
- <h1 style="font-size:clamp(42px,7vw,76px);letter-spacing:-.065em;margin:10px 0">Let it <span class="gradient">out.</span></h1>
- <p class="muted" style="max-width:650px">A quiet place to put your thoughts into words. MIND entries are private to your account and never appear on your public profile or shape your recommendations.</p>
- <div class="mind-layout" style="display:grid;grid-template-columns:minmax(0,1.1fr) minmax(260px,.8fr);gap:18px;margin-top:24px;align-items:start">
-  <div class="card">
-   <div class="eyebrow">YOUR PRIVATE DUMP SPACE</div>
-   <div class="row" style="margin:14px 0">
-    <button class="primary" id="mindWriteTab" type="button" onclick="setMindMode('write')">Write it out</button>
-    <button class="ghost" id="mindRantTab" type="button" onclick="setMindMode('rant')">Rant mode</button>
-    <button class="ghost" id="mindMoodTab" type="button" onclick="setMindMode('mood')">Mood dump</button>
-   </div>
-   <label for="mindMood">Mood · optional</label>
-   <select class="field" id="mindMood"><option value="">No label</option><option>Calm</option><option>Confused</option><option>Overwhelmed</option><option>Frustrated</option><option>Hopeful</option><option>Sad</option><option>Excited</option><option>Other</option></select>
-   <label for="mindContent">Whatever is on your mind</label>
-   <textarea class="field" id="mindContent" rows="7" maxlength="12000" placeholder="No audience. No likes. Just space to think…"></textarea>
-   <div class="row" style="justify-content:space-between;margin-top:12px"><span class="small muted" id="mindCount">0 / 12000</span><button class="primary" id="mindSave" type="button" onclick="saveMindEntry()">Save privately ↗</button></div>
-   <p class="notice" id="mindFeedback" aria-live="polite">Private by database access rules. You can permanently delete an entry at any time.</p>
-  </div>
-  <aside class="card">
-   <div class="eyebrow">YOUR SPACE, YOUR RULES</div><h2 style="margin:8px 0">No performance here.</h2>
-   <p class="muted">MIND is not a social feed. No likes, comments, followers, public profile posts, or recommendation tracking.</p>
-   <div class="tag">PRIVATE TO YOUR ACCOUNT</div>
-   <div class="section-title"><div><div class="eyebrow">YOUR ARCHIVE</div><h3>Your entries</h3></div><button class="ghost" type="button" onclick="loadMindEntries()">↻</button></div>
-   <div id="mindEntries"><div class="empty">Your private entries will appear here.</div></div>
-  </aside>
- </div>
-</section>
 <section class="view" id="profile">
  <div class="eyebrow">YOUR CORNER OF RIFT</div><h1 style="font-size:clamp(38px,6vw,60px)">Your <span class="gradient">profile.</span></h1><p class="muted">Everything you create and everything you unravel, in one place.</p>
  <div id="myProfile"><div class="empty">Sign in to see your profile and your Unravels.</div></div>
@@ -422,7 +393,6 @@ button:active,.opt:active,.social-button:active{transform:scale(.975)}
      <div class="wide"><label for="editDisplayName">Display name</label><input id="editDisplayName" class="field" maxlength="40" placeholder="What should people call you?"></div>
      <div class="wide"><label for="editBio">About me</label><textarea id="editBio" class="field" maxlength="180" placeholder="A little about you…"></textarea><div class="field-hint">Up to 180 characters. Shown on your public profile.</div></div>
      <div class="wide"><label for="editProfileTheme">Profile theme</label><select id="editProfileTheme" class="field"><option value="violet">Violet signal</option><option value="ocean">Deep ocean</option><option value="ember">Solar ember</option><option value="mint">Neon mint</option><option value="mono">Monochrome</option></select><div class="field-hint">Changes the accent colours on your public RIFT identity.</div></div>
-     <div class="wide"><label for="editBirthDate">Date of birth <span class="muted">· private, used for safety settings</span></label><input id="editBirthDate" class="field" type="date" max="2013-12-31"><div class="field-hint">Your birth date is private and cannot be changed after saving. It determines age-appropriate messaging access.</div></div>
      <div class="wide"><label for="editGender">Gender <span class="muted">· optional, private</span></label><select id="editGender" class="field"><option value="">Prefer not to say</option><option value="female">Female</option><option value="male">Male</option><option value="nonbinary">Non-binary</option><option value="self_describe">Another identity</option></select><div class="field-hint">Only you can see this. You can leave it blank.</div></div>
     </div>
     <div class="card profile-theme-preview" id="profileThemePreview" style="margin-top:16px;background:var(--panel2)" aria-live="polite"><div class="eyebrow">LIVE PROFILE PREVIEW</div><div style="display:flex;align-items:center;gap:12px;margin-top:10px"><div id="profilePreviewAvatar" class="avatar">R</div><div style="min-width:0"><strong id="profilePreviewName">Your display name</strong><div class="small muted" id="profilePreviewUsername">@your_username</div></div></div><p id="profilePreviewBio" class="muted" style="margin:12px 0 0;overflow-wrap:anywhere">Your bio will appear here.</p></div>
@@ -709,7 +679,6 @@ function show(name){
  if(name==='reputation')loadReputationPage();
  if(name==='leaderboard')loadLeaderboardPage();
  if(name==='daily')loadDailyRift();
- if(name==='mind')loadMindEntries();
  if(changed&&window.scrollY>0)window.scrollTo({top:0,behavior:'instant'});
 }
 document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.view)));
@@ -1054,15 +1023,7 @@ async function saveRiftProfile(){
  }
  const {data,error}=await supabaseClient.from('profiles').upsert({id:currentRiftUser.id,username,display_name:display_name||username,bio,avatar_url,profile_theme},{onConflict:'id'}).select('id,username,display_name,bio,avatar_url,profile_theme').single();
  if(error){if(error.code==='23505')return toast('That username is already taken.');return toast('Could not save profile: '+error.message)}
- const birthDate=document.getElementById('editBirthDate')?.value||'';
- if(birthDate){
-  const dob=new Date(birthDate+'T00:00:00');
-  const today=new Date();const cutoff=new Date(today.getFullYear()-13,today.getMonth(),today.getDate());
-  if(Number.isNaN(dob.getTime())||dob>cutoff)return toast('You must be at least 13 to create a RIFT account.');
- }
- const privatePayload={user_id:currentRiftUser.id,gender:gender||null};
- if(birthDate)privatePayload.date_of_birth=birthDate;
- const {error:privateError}=await supabaseClient.from('profile_private').upsert(privatePayload,{onConflict:'user_id'});
+ const {error:privateError}=await supabaseClient.from('profile_private').upsert({user_id:currentRiftUser.id,gender:gender||null},{onConflict:'user_id'});
  if(privateError)return toast('Public profile saved, but private gender could not be saved: '+privateError.message);
  currentRiftProfile=data;updateRiftProfilePreview();toast('RIFT profile saved.');await refreshRiftUser();show('home');
 }
@@ -1868,46 +1829,5 @@ window.show=function(name){oldShow(name);if(name==='messages')loadMessageCenter(
   });
 })();
 
-
-/* MIND — private journal */
-let mindMode='write';
-function setMindMode(mode){
- mindMode=['write','rant','mood'].includes(mode)?mode:'write';
- ['write','rant','mood'].forEach(x=>{const b=document.getElementById('mind'+x[0].toUpperCase()+x.slice(1)+'Tab');if(b)b.className=mindMode===x?'primary':'ghost'});
- const field=document.getElementById('mindContent');
- if(field)field.placeholder=mindMode==='rant'?'Let it out. This space is private…':mindMode==='mood'?'Put your mood into words…':'No audience. No likes. Just space to think…';
-}
-async function loadMindEntries(){
- const box=document.getElementById('mindEntries');if(!box)return;
- if(!currentRiftUser){box.innerHTML='<div class="empty">Sign in to use your private MIND space.</div>';return}
- box.innerHTML='<div class="empty">Loading your private entries…</div>';
- const {data,error}=await supabaseClient.from('mind_entries').select('id,entry_type,content,mood,created_at').eq('user_id',currentRiftUser.id).order('created_at',{ascending:false}).limit(30);
- if(error){console.error('MIND load failed',error);box.innerHTML='<div class="notice">Your private entries could not load. Try again.</div>';return}
- if(!data?.length){box.innerHTML='<div class="empty">Nothing here yet. Your space is ready when you are.</div>';return}
- box.innerHTML=data.map(e=>'<article class="mind-entry" style="padding:13px 0;border-bottom:1px solid #ffffff16"><div class="row" style="justify-content:space-between"><span class="tag">'+escapeHtml(e.entry_type.toUpperCase())+(e.mood?' · '+escapeHtml(e.mood):'')+'</span><button class="ghost" type="button" onclick="deleteMindEntry(\''+e.id+'\')">Delete</button></div><p style="white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0">'+escapeHtml(e.content||'')+'</p><span class="small muted">'+new Date(e.created_at).toLocaleString()+'</span></article>').join('');
-}
-async function saveMindEntry(){
- if(!currentRiftUser){toast('Sign in to keep your MIND entries private.');openWelcomeAuth('signin');return}
- const content=document.getElementById('mindContent').value.trim(),mood=document.getElementById('mindMood').value||null;
- if(!content)return toast('Write something first.');
- if(content.length>12000)return toast('That entry is too long.');
- const button=document.getElementById('mindSave');button.disabled=true;button.textContent='Saving…';
- const {error}=await supabaseClient.from('mind_entries').insert({user_id:currentRiftUser.id,entry_type:mindMode,content,mood});
- button.disabled=false;button.textContent='Save privately ↗';
- if(error){console.error('MIND save failed',error);return toast('Could not save privately. Try again.')}
- document.getElementById('mindContent').value='';document.getElementById('mindCount').textContent='0 / 12000';
- toast('Saved privately.');loadMindEntries();
-}
-async function deleteMindEntry(id){
- if(!currentRiftUser||!confirm('Permanently delete this private entry? This cannot be undone.'))return;
- const {error}=await supabaseClient.from('mind_entries').delete().eq('id',id).eq('user_id',currentRiftUser.id);
- if(error){console.error('MIND delete failed',error);return toast('Could not delete that entry.')}
- toast('Entry permanently deleted.');loadMindEntries();
-}
-document.addEventListener('DOMContentLoaded',()=>{
- const field=document.getElementById('mindContent'),count=document.getElementById('mindCount');
- if(field&&count)field.addEventListener('input',()=>count.textContent=field.value.length+' / 12000');
- setMindMode('write');
-});
 </script>
 </body></html>
