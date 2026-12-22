@@ -253,6 +253,27 @@ button:active,.opt:active,.social-button:active{transform:scale(.975)}
 .wire-discuss-button{border:1px solid #a78bfa66;background:#a78bfa18;color:#e4d8ff;border-radius:10px;padding:9px 12px;font-size:12px;font-weight:750;cursor:pointer}.wire-discuss-button:hover{background:#a78bfa30;border-color:#c4b5fd}.wire-discussion-overlay{position:fixed;inset:0;z-index:10000;background:#05040bdc;backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;padding:18px}.wire-discussion-panel{width:min(860px,100%);max-height:min(88vh,900px);overflow:auto;background:linear-gradient(145deg,#191624,#0d0c13);border:1px solid #a78bfa55;border-radius:22px;padding:clamp(18px,3vw,30px);box-shadow:0 28px 100px #000a}.wire-discussion-head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}.wire-discussion-head h2{font-size:clamp(22px,4vw,34px);line-height:1.2;margin:8px 0}.wire-discussion-composer{display:grid;gap:10px;margin:22px 0;padding:16px;border:1px solid #ffffff18;border-radius:15px;background:#ffffff06}.wire-discussion-composer textarea{width:100%;min-height:92px;resize:vertical}.wire-discussion-composer select{max-width:220px}.wire-discussion-post{padding:15px 0;border-top:1px solid #ffffff15}.wire-discussion-post p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65;margin:9px 0}.wire-discussion-replies{margin:12px 0 0 14px;padding-left:15px;border-left:1px solid #a78bfa55}.wire-discussion-actions{display:flex;flex-wrap:wrap;gap:8px}.wire-discussion-actions button{font-size:11px}.wire-reply-form{margin:10px 0 0}.wire-reply-form textarea{width:100%;min-height:66px}.wire-discussion-post .tag{font-size:9px}.wire-discussion-close{flex:none}@media(max-width:600px){.wire-discussion-overlay{padding:8px}.wire-discussion-panel{max-height:94vh;border-radius:16px}.wire-discussion-replies{margin-left:5px;padding-left:10px}.wire-story-actions{align-items:flex-start;flex-direction:column}}
 
 .fax-filter-wrap{display:flex;align-items:center;gap:8px}.fax-filter-wrap .field{min-width:150px;width:auto;padding:9px 32px 9px 11px}.wire-fact-category{display:inline-flex;align-items:center;border:1px solid #a78bfa55;background:#a78bfa17;color:#e1d5ff;border-radius:999px;padding:4px 9px;font-size:10px;font-weight:800;letter-spacing:.06em}
+
+/* MOBILE NAV QOL — keep every section reachable without squeezing */
+@media(max-width:760px){
+ header{min-width:0}
+ header .nav{
+  display:flex;
+  justify-content:flex-start;
+  flex-wrap:nowrap;
+  gap:6px;
+  overflow-x:auto;
+  overflow-y:hidden;
+  max-width:100%;
+  padding:2px 2px 7px;
+  scrollbar-width:none;
+  -webkit-overflow-scrolling:touch;
+  scroll-snap-type:x proximity;
+  overscroll-behavior-x:contain;
+ }
+ header .nav::-webkit-scrollbar{display:none}
+ header .nav button{flex:0 0 auto;white-space:nowrap;scroll-snap-align:start}
+}
 </style>
 </head>
 <body>
