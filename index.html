@@ -535,6 +535,34 @@ pre,code{overflow-wrap:anywhere}
 @media(max-width:560px){.rift-loading{min-height:66px;padding:18px 12px}#toast{bottom:calc(14px + env(safe-area-inset-bottom));font-size:13px;padding:10px 14px}}
 @media(prefers-reduced-motion:reduce){.rift-loading:before,.wire-loading .wire-empty-symbol{animation:none}#toast{animation:none}}
 
+
+/* RIFT INTERACTION POLISH — tactile controls and clearer active states */
+:where(button,.ghost,.primary,.secondary,.social-button,.opt,.wire-tab,.message-tab,.profile-tabs button,.messages-tabs button,.nav button,.welcome-action){
+ transition:background-color .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease,transform .18s cubic-bezier(.2,.75,.25,1),opacity .18s ease;
+}
+:where(button,.ghost,.primary,.secondary,.social-button,.opt,.wire-tab,.message-tab,.profile-tabs button,.messages-tabs button,.nav button,.welcome-action):not(:disabled){cursor:pointer}
+@media(hover:hover) and (pointer:fine){
+ :where(button,.ghost,.primary,.secondary,.social-button,.opt,.wire-tab,.message-tab,.profile-tabs button,.messages-tabs button,.nav button,.welcome-action):not(:disabled):hover{filter:brightness(1.075)}
+ :where(.nav button,.profile-tabs button,.messages-tabs button,.message-tab,.wire-tab):not(:disabled):hover{transform:translateY(-1px)}
+}
+:where(button,.ghost,.primary,.secondary,.social-button,.opt,.wire-tab,.message-tab,.profile-tabs button,.messages-tabs button,.nav button,.welcome-action):not(:disabled):active{transform:translateY(1px) scale(.985);filter:brightness(.97)}
+:where(button,.ghost,.primary,.secondary,.social-button,.opt,.wire-tab,.message-tab,.profile-tabs button,.messages-tabs button,.nav button,.welcome-action):focus-visible{outline:2px solid #c4a8ff;outline-offset:3px}
+:where(button,.ghost,.primary,.secondary,.social-button,.opt,.wire-tab,.message-tab,.profile-tabs button,.messages-tabs button,.nav button,.welcome-action):disabled{transform:none;filter:none}
+:where(.nav button.active,.profile-tabs button.active,.messages-tabs button.active,.message-tab.active,.wire-tab.active){box-shadow:inset 0 0 0 1px rgba(190,160,255,.12)}
+:where(.card-click,.wire-story-card,.ig-person,.user-result,.profile-rift,.unravel-card){transition:transform .2s cubic-bezier(.2,.75,.25,1),border-color .2s ease,box-shadow .2s ease}
+@media(hover:hover) and (pointer:fine){
+ :where(.card-click,.wire-story-card,.ig-person,.user-result,.profile-rift,.unravel-card):hover{box-shadow:0 12px 32px rgba(0,0,0,.2)}
+}
+#riftCommandOverlay .rift-command-item:active{transform:scale(.99)}
+:where(.wire-discussion-overlay,#riftCommandOverlay){overscroll-behavior:contain}
+@media(max-width:760px){
+ :where(button,.ghost,.primary,.secondary,.social-button,.opt,.wire-tab,.message-tab,.profile-tabs button,.messages-tabs button,.nav button,.welcome-action):active{transform:scale(.985)}
+}
+@media(prefers-reduced-motion:reduce){
+ :where(button,.ghost,.primary,.secondary,.social-button,.opt,.wire-tab,.message-tab,.profile-tabs button,.messages-tabs button,.nav button,.welcome-action,.card-click,.wire-story-card,.ig-person,.user-result,.profile-rift,.unravel-card){transition:none!important}
+ :where(button,.ghost,.primary,.secondary,.social-button,.opt,.wire-tab,.message-tab,.profile-tabs button,.messages-tabs button,.nav button,.welcome-action):active{transform:none!important}
+}
+
 </style>
 </head>
 <body>
