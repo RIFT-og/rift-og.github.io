@@ -251,6 +251,8 @@ button:active,.opt:active,.social-button:active{transform:scale(.975)}
 
 /* WIRE story conversations */
 .wire-discuss-button{border:1px solid #a78bfa66;background:#a78bfa18;color:#e4d8ff;border-radius:10px;padding:9px 12px;font-size:12px;font-weight:750;cursor:pointer}.wire-discuss-button:hover{background:#a78bfa30;border-color:#c4b5fd}.wire-discussion-overlay{position:fixed;inset:0;z-index:10000;background:#05040bdc;backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;padding:18px}.wire-discussion-panel{width:min(860px,100%);max-height:min(88vh,900px);overflow:auto;background:linear-gradient(145deg,#191624,#0d0c13);border:1px solid #a78bfa55;border-radius:22px;padding:clamp(18px,3vw,30px);box-shadow:0 28px 100px #000a}.wire-discussion-head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}.wire-discussion-head h2{font-size:clamp(22px,4vw,34px);line-height:1.2;margin:8px 0}.wire-discussion-composer{display:grid;gap:10px;margin:22px 0;padding:16px;border:1px solid #ffffff18;border-radius:15px;background:#ffffff06}.wire-discussion-composer textarea{width:100%;min-height:92px;resize:vertical}.wire-discussion-composer select{max-width:220px}.wire-discussion-post{padding:15px 0;border-top:1px solid #ffffff15}.wire-discussion-post p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65;margin:9px 0}.wire-discussion-replies{margin:12px 0 0 14px;padding-left:15px;border-left:1px solid #a78bfa55}.wire-discussion-actions{display:flex;flex-wrap:wrap;gap:8px}.wire-discussion-actions button{font-size:11px}.wire-reply-form{margin:10px 0 0}.wire-reply-form textarea{width:100%;min-height:66px}.wire-discussion-post .tag{font-size:9px}.wire-discussion-close{flex:none}@media(max-width:600px){.wire-discussion-overlay{padding:8px}.wire-discussion-panel{max-height:94vh;border-radius:16px}.wire-discussion-replies{margin-left:5px;padding-left:10px}.wire-story-actions{align-items:flex-start;flex-direction:column}}
+
+.fax-filter-wrap{display:flex;align-items:center;gap:8px}.fax-filter-wrap .field{min-width:150px;width:auto;padding:9px 32px 9px 11px}.wire-fact-category{display:inline-flex;align-items:center;border:1px solid #a78bfa55;background:#a78bfa17;color:#e1d5ff;border-radius:999px;padding:4px 9px;font-size:10px;font-weight:800;letter-spacing:.06em}
 </style>
 </head>
 <body>
@@ -320,7 +322,7 @@ button:active,.opt:active,.social-button:active{transform:scale(.975)}
   <button class="wire-tab" id="wireTabFlash" role="tab" aria-selected="false" aria-controls="wirePanel" onclick="setWireSection('flash')"><span class="wire-tab-kicker">02 / BREAKING</span><strong>FLASH</strong><small>Developing stories</small></button>
   <button class="wire-tab" id="wireTabFax" role="tab" aria-selected="false" aria-controls="wirePanel" onclick="setWireSection('fax')"><span class="wire-tab-kicker">03 / DISCOVER</span><strong>FAX</strong><small>Facts worth knowing</small></button>
  </div>
- <div class="wire-panel-head"><div><div class="eyebrow" id="wireEyebrow">YOUR DAILY BRIEFING</div><h2 id="wireHeading">What's Up</h2><p class="muted" id="wireDescription">A clear, source-led look at the stories shaping today.</p></div><div class="row wire-controls"><span class="tag" id="wireStatus">CONNECTING TO SOURCES</span><button class="ghost wire-refresh" type="button" onclick="loadWireStories(activeWireSection,true)">↻ Refresh</button></div></div>
+ <div class="wire-panel-head"><div><div class="eyebrow" id="wireEyebrow">YOUR DAILY BRIEFING</div><h2 id="wireHeading">What's Up</h2><p class="muted" id="wireDescription">A clear, source-led look at the stories shaping today.</p></div><div class="row wire-controls"><label id="faxFilterWrap" class="fax-filter-wrap" hidden><span class="small muted">CATEGORY</span><select id="faxCategoryFilter" class="field" onchange="setFaxCategory(this.value)" aria-label="Filter facts by category"><option value="all">All facts</option><option value="Animals">Animals</option><option value="Space">Space</option><option value="Gaming">Gaming</option><option value="Human Body">Human body</option><option value="Technology">Technology</option></select></label><span class="tag" id="wireStatus">CONNECTING TO SOURCES</span><button class="ghost wire-refresh" type="button" onclick="loadWireStories(activeWireSection,true)">↻ Refresh</button></div></div>
  <div class="wire-feed-layout">
   <div class="wire-feed-main">
    <div id="wireStoryList" aria-live="polite"><div class="wire-empty"><span class="wire-empty-symbol">W/</span><h3>Your newsroom is ready.</h3><p>WIRE's sections are in place. The live news source connection is the next step, so this feed will only show verified stories with their original sources — never invented headlines.</p></div></div>
@@ -692,7 +694,7 @@ const wireCache={};
 const wireSectionConfig={
  whatsup:{eyebrow:'YOUR DAILY BRIEFING',title:"What's Up",description:'A clear, source-led look at the stories shaping today.'},
  flash:{eyebrow:'LATEST TOP STORIES',title:'FLASH',description:'The latest headlines from publisher feeds. Developing stories can change as details emerge.'},
- fax:{eyebrow:'CURIOSITY, WITH SOURCES',title:'FAX',description:'Science and technology discoveries, with links to the original reporting.'}
+ fax:{eyebrow:'THE UNEXPECTED, EXPLAINED',title:'FAX',description:'Mind-bending facts from animals, space, gaming, the human body and more — with sources.'}
 };
 function setWireSection(section){
  if(!wireSectionConfig[section])return;
@@ -703,7 +705,12 @@ function setWireSection(section){
  document.getElementById('wireDescription').textContent=c.description;
  const tabs={whatsup:'wireTabWhatsUp',flash:'wireTabFlash',fax:'wireTabFax'};
  Object.entries(tabs).forEach(([key,id])=>{const b=document.getElementById(id),active=key===section;b.classList.toggle('active',active);b.setAttribute('aria-selected',String(active))});
+ const filter=document.getElementById('faxFilterWrap');if(filter)filter.hidden=section!=='fax';
  loadWireStories(section);
+}
+function setFaxCategory(category){
+ const select=document.getElementById('faxCategoryFilter');if(select&&select.value!==category)select.value=category;
+ const cached=wireCache.fax;if(cached)renderWireStories(cached.payload);
 }
 function wireTime(value){
  if(!value)return 'Time not supplied by publisher';
@@ -713,12 +720,15 @@ function wireTime(value){
 function renderWireStories(payload){
  const box=document.getElementById('wireStoryList');
  if(!box)return;
- const stories=Array.isArray(payload.stories)?payload.stories:[];
+ const allStories=Array.isArray(payload.stories)?payload.stories:[];
+ const category=document.getElementById('faxCategoryFilter')?.value||'all';
+ const stories=activeWireSection==='fax'&&category!=='all'?allStories.filter(story=>story.category===category):allStories;
  const unavailable=Array.isArray(payload.unavailableSources)?payload.unavailableSources:[];
  const status=document.getElementById('wireStatus');
  if(status)status.textContent=payload.partial?'PARTIAL SOURCE UPDATE':'UPDATED '+new Date(payload.fetchedAt||Date.now()).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
  if(!stories.length){
-  box.innerHTML='<div class="wire-empty"><span class="wire-empty-symbol">W/</span><h3>No stories came through.</h3><p>The publisher feeds did not return any stories just now. Try refreshing in a moment.'+(unavailable.length?' Unavailable: '+escapeHtml(unavailable.join(', '))+'.':'')+'</p></div>';
+  const isFacts=activeWireSection==='fax';
+  box.innerHTML='<div class="wire-empty"><span class="wire-empty-symbol">W/</span><h3>'+(isFacts?'No facts in this category yet.':'No stories came through.')+'</h3><p>'+(isFacts?'Try another category to discover more unexpected facts.':'The publisher feeds did not return any stories just now. Try refreshing in a moment.')+(unavailable.length?' Unavailable: '+escapeHtml(unavailable.join(', '))+'.':'')+'</p></div>';
   return;
  }
  box.innerHTML='<div class="wire-story-list">'+stories.map(story=>{
@@ -727,8 +737,9 @@ function renderWireStories(payload){
   const title=escapeHtml(story.title||'Untitled story');
   const summary=escapeHtml(story.summary||'Open the original report for the full story.');
   const url=/^https:\/\//i.test(story.url||'')?story.url:'#';
-  return '<article class="wire-story-card" data-story-url="'+escapeHtml(url==='#'?'':url)+'" data-story-title="'+title+'" data-story-source="'+source+'" data-source-url="'+escapeHtml(sourceUrl==='#'?'':sourceUrl)+'"><div class="wire-story-meta"><a class="wire-source" href="'+escapeHtml(sourceUrl)+'" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">'+source+'</a><span>·</span><time>'+escapeHtml(wireTime(story.publishedAt))+'</time></div><h3>'+title+'</h3><p>'+summary+'</p><div class="wire-story-actions"><a class="wire-story-link" href="'+escapeHtml(url)+'" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">Read original story ↗</a><button class="wire-discuss-button" type="button" onclick="openWireDiscussionFromCard(this)">Question / Discuss ↗</button></div></article>';
- }).join('')+'</div><p class="wire-feed-note">Headlines and short excerpts are supplied by the publishers’ RSS feeds. Open each original link for the complete report. WIRE does not present these excerpts as independent fact-checks.</p>';
+  const isFact=activeWireSection==='fax',categoryLabel=story.category?'<span class="wire-fact-category">'+escapeHtml(story.category)+'</span>':'';
+  return '<article class="wire-story-card" data-story-url="'+escapeHtml(url==='#'?'':url)+'" data-story-title="'+title+'" data-story-source="'+source+'" data-source-url="'+escapeHtml(sourceUrl==='#'?'':sourceUrl)+'"><div class="wire-story-meta"><a class="wire-source" href="'+escapeHtml(sourceUrl)+'" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">'+source+'</a><span>·</span>'+(isFact?'<span class="wire-fact-category">FACT DROP</span>':'<time>'+escapeHtml(wireTime(story.publishedAt))+'</time>')+'</div>'+categoryLabel+'<h3>'+title+'</h3><p>'+summary+'</p><div class="wire-story-actions"><a class="wire-story-link" href="'+escapeHtml(url)+'" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">'+(isFact?'Read source ↗':'Read original story ↗')+'</a><button class="wire-discuss-button" type="button" onclick="openWireDiscussionFromCard(this)">'+(isFact?'Question this fact ↗':'Question / Discuss ↗')+'</button></div></article>';
+ }).join('')+'</div><p class="wire-feed-note">'+(activeWireSection==='fax'?'FAX facts are short, source-linked discoveries. Open the source to explore the research and context.':'Headlines and short excerpts are supplied by the publishers’ RSS feeds. Open each original link for the complete report. WIRE does not present these excerpts as independent fact-checks.')+'</p>';
 }
 
 let activeWireStory=null;
