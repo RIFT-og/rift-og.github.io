@@ -2116,7 +2116,11 @@ window.show=function(name){oldShow(name);if(name==='messages')loadMessageCenter(
     e.preventDefault();selected=(selected+(e.key==='ArrowDown'?1:-1)+matches.length)%Math.max(1,matches.length);render();list.querySelector('[aria-selected="true"]')?.scrollIntoView({block:'nearest'});return;
    }
    if(e.key==='Enter'&&matches[selected]){e.preventDefault();run(matches[selected]);return}
-   if(e.key==='Tab'){e.preventDefault();document.getElementById('riftCommandClose')?.focus();return}
+   if(e.key==='Tab'){
+    const focusables=[...overlay.querySelectorAll('input:not([disabled]),button:not([disabled])')].filter(el=>el.getClientRects().length>0);
+    if(focusables.length){const first=focusables[0],last=focusables[focusables.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}
+    return;
+   }
    return;
   }
   const typing=e.target instanceof HTMLElement&&(e.target.isContentEditable||['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName));
