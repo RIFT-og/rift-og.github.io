@@ -283,6 +283,24 @@ button:active,.opt:active,.social-button:active{transform:scale(.975)}
  header .nav::-webkit-scrollbar{display:none}
  header .nav button{flex:0 0 auto;white-space:nowrap;scroll-snap-align:start}
 }
+
+/* RIFT QUICK JUMP — searchable app-wide command palette */
+#riftCommandOverlay{position:fixed;inset:0;z-index:12000;display:flex;align-items:flex-start;justify-content:center;padding: min(14vh,110px) 16px 20px;background:#05040bdc;backdrop-filter:blur(12px)}
+#riftCommandOverlay[hidden]{display:none!important}
+.rift-command-panel{width:min(620px,100%);max-height:min(72vh,680px);display:flex;flex-direction:column;overflow:hidden;border:1px solid #a78bfa66;border-radius:20px;background:linear-gradient(145deg,#1b1726,#0d0c13);box-shadow:0 30px 110px #000b}
+.rift-command-search{display:flex;align-items:center;gap:12px;padding:17px 19px;border-bottom:1px solid #ffffff18}
+.rift-command-search .field{width:100%;min-width:0;border:0!important;background:transparent!important;box-shadow:none!important;font-size:16px;padding:7px 0}
+.rift-command-search .field:focus-visible{outline:none}
+.rift-command-hint{padding:12px 19px 5px;color:#9992a5;font-size:10px;letter-spacing:.12em;text-transform:uppercase}
+.rift-command-list{overflow:auto;padding:7px 10px 12px}
+.rift-command-item{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;padding:11px 13px;border:1px solid transparent;border-radius:11px;background:transparent;color:#eee8f8;text-align:left}
+.rift-command-item:hover,.rift-command-item[aria-selected="true"]{background:#a78bfa18;border-color:#a78bfa55}
+.rift-command-item small{color:#9e96ae;font-size:11px}
+.rift-command-empty{padding:25px 15px;text-align:center;color:#a6a0b2}
+.rift-command-footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:11px 17px;border-top:1px solid #ffffff15;color:#9992a5;font-size:11px}
+.rift-command-footer kbd{padding:2px 6px;border:1px solid #ffffff2b;border-radius:5px;background:#ffffff09;color:#e7def6}
+@media(max-width:600px){#riftCommandOverlay{padding:8vh 9px 12px}.rift-command-panel{border-radius:15px;max-height:80vh}}
+@media(prefers-reduced-motion:reduce){#riftCommandOverlay{backdrop-filter:none}}
 </style>
 </head>
 <body>
@@ -490,6 +508,14 @@ button:active,.opt:active,.social-button:active{transform:scale(.975)}
 </section>
 </main>
 <div class="footer"><span>✧ RIFT</span><span>Questions worth answering.</span></div>
+</div>
+<div id="riftCommandOverlay" hidden>
+ <section class="rift-command-panel" role="dialog" aria-modal="true" aria-labelledby="riftCommandTitle">
+  <div class="rift-command-search"><span aria-hidden="true">⌕</span><input id="riftCommandInput" class="field" type="search" autocomplete="off" placeholder="Jump to a page or find something…" aria-label="Search RIFT commands"><button class="ghost" id="riftCommandClose" type="button" aria-label="Close quick jump">✕</button></div>
+  <div class="rift-command-hint" id="riftCommandTitle">QUICK JUMP · PAGES & SEARCH</div>
+  <div class="rift-command-list" id="riftCommandList" role="listbox" aria-label="RIFT commands"></div>
+  <div class="rift-command-footer"><span><kbd>↑</kbd> <kbd>↓</kbd> Navigate · <kbd>Enter</kbd> Open</span><span><kbd>Esc</kbd> Close</span></div>
+ </section>
 </div>
 <div id="toast" class="toast" role="status"></div>
 <!-- Supabase JS client. The app remains usable locally when credentials are blank. -->
@@ -2026,6 +2052,79 @@ setInterval(()=>{const explore=document.getElementById('explore');if(explore?.cl
 document.addEventListener('DOMContentLoaded',()=>{loadMessageCenter()});
 const oldShow=window.show;
 window.show=function(name){oldShow(name);if(name==='messages')loadMessageCenter()};
+
+
+/* ============ RIFT Quick Jump / command palette ============ */
+(function(){
+ const overlay=document.getElementById('riftCommandOverlay');
+ const input=document.getElementById('riftCommandInput');
+ const list=document.getElementById('riftCommandList');
+ if(!overlay||!input||!list)return;
+ const commands=[
+  ['Home','home','Your RIFT starting point','home'],
+  ['WIRE','wire','News, stories and FAX','wire'],
+  ['Daily RIFT','daily','Today’s shared question','daily'],
+  ['Explore RIFTs','explore','Browse questions and topics','explore'],
+  ['Unravels','unravels','Browse community answers','unravels'],
+  ['People','people','Find members and profiles','people'],
+  ['Create a RIFT','create','Build and preview a question','create'],
+  ['My Profile','profile','Your RIFTs and Unravels','profile'],
+  ['Achievements','achievements','Your milestones','achievements'],
+  ['Reputation','reputation','Your community reputation','reputation'],
+  ['Leaderboard','leaderboard','Community rankings','leaderboard'],
+  ['Messages','messages','Inbox, chats and requests','messages'],
+  ['Account','account','Your account settings','account'],
+  ['Search RIFTs','search-rifts','Search questions, topics and creators','search'],
+  ['Search people','search-people','Find someone by name or username','search'],
+  ['Search Unravels','search-unravels','Find answers, RIFTs or people','search']
+ ];
+ let matches=[],selected=0,returnFocus=null;
+ function render(){
+  const q=input.value.trim().toLowerCase();
+  matches=commands.filter(c=>(c[0]+' '+c[2]+' '+c[1]).toLowerCase().includes(q));
+  if(!matches.length){list.innerHTML='<div class="rift-command-empty">No matching destinations. Try another search.</div>';return}
+  selected=Math.max(0,Math.min(selected,matches.length-1));
+  list.innerHTML=matches.map((c,i)=>'<button type="button" class="rift-command-item" role="option" aria-selected="'+(i===selected)+'" data-command-index="'+i+'"><span><strong>'+c[0]+'</strong><br><small>'+c[2]+'</small></span><small>'+(c[1].startsWith('search-')?'SEARCH ↗':'OPEN ↗')+'</small></button>').join('');
+ }
+ function close(){
+  if(overlay.hidden)return;
+  overlay.hidden=true;
+  const target=returnFocus;returnFocus=null;
+  if(target?.isConnected)target.focus();
+ }
+ function open(){
+  if(!overlay.hidden)return;
+  if(document.getElementById('wireDiscussionOverlay'))return;
+  returnFocus=document.activeElement instanceof HTMLElement?document.activeElement:null;
+  overlay.hidden=false;input.value='';selected=0;render();input.focus();
+ }
+ function run(c){
+  close();
+  if(c[1]==='search-rifts'){show('explore');setTimeout(()=>document.getElementById('riftSearch')?.focus(),0);return}
+  if(c[1]==='search-people'){show('people');setTimeout(()=>document.getElementById('peopleSearch')?.focus(),0);return}
+  if(c[1]==='search-unravels'){show('unravels');setTimeout(()=>document.getElementById('unravelFeedSearch')?.focus(),0);return}
+  show(c[1]);
+ }
+ input.addEventListener('input',()=>{selected=0;render()});
+ list.addEventListener('click',e=>{const btn=e.target.closest('[data-command-index]');if(btn&&matches[+btn.dataset.commandIndex])run(matches[+btn.dataset.commandIndex])});
+ document.getElementById('riftCommandClose')?.addEventListener('click',close);
+ overlay.addEventListener('click',e=>{if(e.target===overlay)close()});
+ document.addEventListener('keydown',e=>{
+  if(!overlay.hidden){
+   if(e.key==='Escape'){e.preventDefault();close();return}
+   if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+    e.preventDefault();selected=(selected+(e.key==='ArrowDown'?1:-1)+matches.length)%Math.max(1,matches.length);render();list.querySelector('[aria-selected="true"]')?.scrollIntoView({block:'nearest'});return;
+   }
+   if(e.key==='Enter'&&matches[selected]){e.preventDefault();run(matches[selected]);return}
+   if(e.key==='Tab'){e.preventDefault();document.getElementById('riftCommandClose')?.focus();return}
+   return;
+  }
+  const typing=e.target instanceof HTMLElement&&(e.target.isContentEditable||['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName));
+  if(!typing&&(e.key==='k'&&(e.ctrlKey||e.metaKey)||e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!e.altKey)){
+   e.preventDefault();open();
+  }
+ });
+})();
 
 /* RIFT PWA bootstrap and install experience */
 (function(){
