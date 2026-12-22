@@ -902,7 +902,7 @@ function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t
 /* ============ Cards (Explore + My Rifts) ============ */
 function cardMarkup(r,mine){
  const c=colors[r.color]||colors.violet,done=getAnswers()[r.id]!==undefined,a=activityFor(r);
- return `<article class="card rift-item card-click" data-open="${escapeHtml(r.id)}" tabindex="0" aria-label="Open Rift: ${escapeHtml(r.q)}"><div class="rift-preview" style="background:linear-gradient(145deg,${c[0]},#111019);border-color:${c[1]}" data-border="${escapeHtml(r.border||'glow')}" data-decoration="${r.decoration==='hearts'?'♡':r.decoration==='stars'?'✦':r.decoration==='orbit'?'◌':r.decoration==='minimal'?'':'✧'}"><span class="tag">${String(r.id).startsWith("s")?"CURATED SAMPLE":"COMMUNITY RIFT"}</span> <span class="tag">${escapeHtml(FORMATS[r.format])}</span> <span class="tag">${escapeHtml(r.topic||'Random')}</span><h3>${escapeHtml(r.q)}</h3><div class="small muted">BY ${escapeHtml(r.creator||'RIFT CREATOR')}</div></div><div class="card-foot"><span class="small ${done?'done':'muted'}">${done?'✓ You answered this':'Tap to answer'} · ${a.views} views · ${a.answers} answers</span><span>${mine?`<button class="ghost" data-del="${escapeHtml(r.id)}" aria-label="Delete this Rift">Delete</button> `:''}<span class="tag">Open ↗</span></span></div></article>`
+ return `<article class="card rift-item card-click" data-open="${escapeHtml(r.id)}" role="button" tabindex="0" aria-label="Open Rift: ${escapeHtml(r.q)}"><div class="rift-preview" style="background:linear-gradient(145deg,${c[0]},#111019);border-color:${c[1]}" data-border="${escapeHtml(r.border||'glow')}" data-decoration="${r.decoration==='hearts'?'♡':r.decoration==='stars'?'✦':r.decoration==='orbit'?'◌':r.decoration==='minimal'?'':'✧'}"><span class="tag">${String(r.id).startsWith("s")?"CURATED SAMPLE":"COMMUNITY RIFT"}</span> <span class="tag">${escapeHtml(FORMATS[r.format])}</span> <span class="tag">${escapeHtml(r.topic||'Random')}</span><h3>${escapeHtml(r.q)}</h3><div class="small muted">BY ${escapeHtml(r.creator||'RIFT CREATOR')}</div></div><div class="card-foot"><span class="small ${done?'done':'muted'}">${done?'✓ You answered this':'Tap to answer'} · ${a.views} views · ${a.answers} answers</span><span>${mine?`<button class="ghost" data-del="${escapeHtml(r.id)}" aria-label="Delete this Rift">Delete</button> `:''}<span class="tag">Open ↗</span></span></div></article>`
 }
 function clearExploreFilters(){
  const search=document.getElementById('riftSearch'),category=document.getElementById('riftCategory');
@@ -956,7 +956,12 @@ function deleteRift(id){
   if(del){e.stopPropagation();deleteRift(del.dataset.del);return}
   const c=e.target.closest('[data-open]');if(c)openRift(c.dataset.open,from);
  });
- el.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('[data-open]'))openRift(e.target.dataset.open,from)});
+ el.addEventListener('keydown',e=>{
+  if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-open]')){
+   e.preventDefault();
+   openRift(e.target.dataset.open,from);
+  }
+ });
 });
 
 /* ============ Answering a Rift (shared by preview + open view) ============ */
