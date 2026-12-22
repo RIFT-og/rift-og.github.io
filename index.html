@@ -320,6 +320,130 @@ button:active,.opt:active,.social-button:active{transform:scale(.975)}
 #savedRiftCount{font-variant-numeric:tabular-nums}
 @media(max-width:900px){#savedRiftsList.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){#savedRiftsList.grid{grid-template-columns:1fr}#saved .formgrid{grid-template-columns:1fr}}
+
+/* RIFT FINISHING PASS — VISUAL SYSTEM */
+:root{
+ --rift-surface:rgba(22,21,32,.78);
+ --rift-surface-raised:#1b1926;
+ --rift-stroke:rgba(220,210,255,.12);
+ --rift-stroke-hover:rgba(190,160,255,.42);
+ --rift-shadow:0 18px 55px rgba(0,0,0,.24);
+ --rift-ease:cubic-bezier(.2,.75,.25,1);
+}
+html{scrollbar-color:#51436b #0b0a10;scrollbar-width:thin}
+body{min-height:100vh;background:
+ radial-gradient(ellipse at 8% 4%,rgba(124,83,190,.13),transparent 34%),
+ radial-gradient(ellipse at 94% 28%,rgba(180,91,157,.075),transparent 31%),
+ #08080d}
+::selection{background:rgba(167,139,250,.34);color:#fff}
+header{
+ display:flex;gap:22px;min-width:0;
+ padding:0 clamp(14px,3vw,34px);
+ background:rgba(9,9,16,.84);
+ border:0;border-bottom:1px solid rgba(255,255,255,.09);
+ border-radius:0;
+ box-shadow:0 10px 34px rgba(0,0,0,.16);
+ -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)
+}
+header>.brand{flex:none}
+header>.nav{
+ flex:1 1 auto;min-width:0;overflow-x:auto;overflow-y:hidden;
+ justify-content:flex-start;gap:5px;padding:8px 2px;
+ scrollbar-width:none;overscroll-behavior-x:contain;
+ mask-image:linear-gradient(90deg,#000 0%,#000 94%,transparent 100%)
+}
+header>.nav::-webkit-scrollbar{display:none}
+header>.nav button{flex:none;white-space:nowrap;font-size:12px;padding:9px 12px}
+header>.primary{flex:none;white-space:nowrap}
+.nav button{position:relative}
+.nav button.active{background:rgba(167,139,250,.13);border-color:rgba(167,139,250,.22);color:#fff}
+.nav button.active:after{content:"";position:absolute;left:14px;right:14px;bottom:3px;height:2px;border-radius:4px;background:linear-gradient(90deg,#a78bfa,#f0abdc);opacity:.9}
+main{min-height:calc(100vh - 82px)}
+.view.active{animation:rift-finish-enter .26s var(--rift-ease) both;filter:none}
+@keyframes rift-finish-enter{from{opacity:0;transform:translate3d(0,6px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+.card,.unravel-card,.ig-person,.profile-rift,.dailybox,.ig-discover,.public-profile-card{
+ border-color:var(--rift-stroke);
+ box-shadow:0 8px 28px rgba(0,0,0,.12)
+}
+.card,.unravel-card,.ig-person,.profile-rift,.rift-preview,.dailybox,.ig-discover,.public-profile-card{
+ transition:border-color .2s var(--rift-ease),background-color .2s var(--rift-ease),box-shadow .2s var(--rift-ease),transform .2s var(--rift-ease)
+}
+.card-click:hover,.card-click:focus-visible{
+ transform:translateY(-4px);
+ border-color:var(--rift-stroke-hover);
+ box-shadow:0 18px 42px rgba(0,0,0,.28),0 0 0 1px rgba(167,139,250,.07)
+}
+.card-click:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+button,.ghost,.primary,.social-button,.opt{ -webkit-tap-highlight-color:transparent }
+button:disabled{cursor:not-allowed;opacity:.58;transform:none;filter:saturate(.55)}
+.primary{background:linear-gradient(115deg,#a78bfa 0%,#8867dc 55%,#7656c7 100%);box-shadow:0 8px 24px rgba(139,92,246,.18)}
+.primary:hover{box-shadow:0 11px 30px rgba(139,92,246,.28);filter:brightness(1.06)}
+.ghost:hover,.social-button:hover{border-color:var(--rift-stroke-hover)}
+.field,select.field,textarea.field{transition:border-color .18s ease,box-shadow .18s ease,background .18s ease}
+.field:focus-visible,select.field:focus-visible,textarea.field:focus-visible{
+ border-color:#b69aff;box-shadow:0 0 0 3px rgba(167,139,250,.15);outline:none
+}
+:where(button,a,input,textarea,select,[tabindex]):focus-visible{scroll-margin-block:110px}
+img{max-width:100%}
+.rift-preview{box-shadow:inset 0 1px rgba(255,255,255,.045)}
+.tag{letter-spacing:.045em}
+.empty{background:rgba(255,255,255,.018);border-color:rgba(210,195,240,.2)}
+.toast{backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 18px 55px rgba(0,0,0,.4)}
+#riftNetworkStatus{backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+/* Keep long pages and controls from causing horizontal overflow. */
+.shell,main,.view,.card,.unravel-card{min-width:0}
+.view img,.view video{max-width:100%}
+pre,code{overflow-wrap:anywhere}
+@media(min-width:761px){
+ header{position:sticky;top:0}
+ .nav button{font-size:12px}
+}
+@media(max-width:1100px) and (min-width:761px){
+ header{gap:12px;padding-inline:16px}
+ header>.brand{font-size:21px}
+ header>.primary{padding:11px 14px;font-size:12px}
+ header>.nav button{padding:9px 10px;font-size:11px}
+}
+@media(max-width:760px){
+ header{
+  position:sticky;top:0;z-index:30;
+  display:grid;grid-template-columns:1fr auto;
+  gap:8px 12px;padding:10px 13px;
+  background:rgba(9,9,16,.94);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)
+ }
+ header>.brand{grid-column:1;grid-row:1;font-size:21px}
+ header>.primary{grid-column:2;grid-row:1;padding:10px 13px;font-size:12px}
+ header>.nav{
+  grid-column:1/-1;grid-row:2;width:100%;min-height:42px;
+  display:flex;justify-content:flex-start;gap:6px;
+  overflow-x:auto;overflow-y:hidden;padding:2px 0 5px;
+  scroll-snap-type:x proximity;mask-image:none
+ }
+ header>.nav button{scroll-snap-align:start;flex:none;padding:8px 12px;font-size:12px}
+ .nav button.active:after{left:12px;right:12px;bottom:2px}
+ main{padding-top:28px}
+ .hero{padding-top:34px}
+}
+@media(max-width:420px){
+ .shell{width:calc(100% - 22px)}
+ header{padding-inline:11px}
+ header>.primary{padding:9px 11px}
+ .hero h1{font-size:clamp(46px,14vw,58px)}
+ .section-title{align-items:flex-start;flex-wrap:wrap}
+ .card{padding:17px}
+ .card-foot{align-items:flex-start;flex-direction:column}
+ .card-foot>span:last-child{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+ .toast{bottom:calc(16px + env(safe-area-inset-bottom));width:max-content;max-width:calc(100% - 28px)}
+}
+@supports(padding:max(0px)){
+ body{padding-bottom:env(safe-area-inset-bottom)}
+}
+@media(prefers-reduced-motion:reduce){
+ .view.active{animation:none}
+ .card,.unravel-card,.ig-person,.profile-rift,.rift-preview,.dailybox,.ig-discover,.public-profile-card,
+ button,.ghost,.primary,.social-button,.opt{transition:none!important}
+}
 </style>
 </head>
 <body>
