@@ -720,10 +720,11 @@ function renderWireStories(payload){
  }
  box.innerHTML='<div class="wire-story-list">'+stories.map(story=>{
   const source=escapeHtml(story.source||'Publisher');
+  const sourceUrl=/^https:\/\//i.test(story.sourceUrl||'')?story.sourceUrl:'#';
   const title=escapeHtml(story.title||'Untitled story');
   const summary=escapeHtml(story.summary||'Open the original report for the full story.');
   const url=/^https:\/\//i.test(story.url||'')?story.url:'#';
-  return '<article class="wire-story-card"><div class="wire-story-meta"><span class="wire-source">'+source+'</span><span>·</span><time>'+escapeHtml(wireTime(story.publishedAt))+'</time></div><h3>'+title+'</h3><p>'+summary+'</p><div class="wire-story-actions"><a class="wire-story-link" href="'+escapeHtml(url)+'" target="_blank" rel="noopener noreferrer">Read original story ↗</a><span class="small muted">Source-linked</span></div></article>';
+  return '<article class="wire-story-card"><div class="wire-story-meta"><a class="wire-source" href="'+escapeHtml(sourceUrl)+'" target="_blank" rel="noopener noreferrer">'+source+'</a><span>·</span><time>'+escapeHtml(wireTime(story.publishedAt))+'</time></div><h3>'+title+'</h3><p>'+summary+'</p><div class="wire-story-actions"><a class="wire-story-link" href="'+escapeHtml(url)+'" target="_blank" rel="noopener noreferrer">Read original story ↗</a><span class="small muted">Source-linked</span></div></article>';
  }).join('')+'</div><p class="wire-feed-note">Headlines and short excerpts are supplied by the publishers’ RSS feeds. Open each original link for the complete report. WIRE does not present these excerpts as independent fact-checks.</p>';
 }
 async function loadWireStories(section=activeWireSection,force=false){
