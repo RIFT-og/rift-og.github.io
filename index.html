@@ -516,6 +516,25 @@ pre,code{overflow-wrap:anywhere}
  .wire-story-card:hover,.profile-rift:hover,.showcase-rift:hover{transform:none}
 }
 
+
+/* RIFT FEEDBACK FINISH — loading, empty, error and toast consistency */
+.rift-loading{display:flex;align-items:center;justify-content:center;gap:11px;min-height:76px}
+.rift-loading:before{content:"";width:15px;height:15px;flex:0 0 15px;border:2px solid #a78bfa44;border-top-color:#c7a9fa;border-radius:50%;animation:riftLoaderSpin .8s linear infinite}
+@keyframes riftLoaderSpin{to{transform:rotate(360deg)}}
+.wire-loading{position:relative}
+.wire-loading .wire-empty-symbol{animation:riftLoaderPulse 1.6s ease-in-out infinite}
+@keyframes riftLoaderPulse{0%,100%{opacity:.5}50%{opacity:1}}
+.empty{line-height:1.65}
+.empty h3{margin:0 0 7px;color:#eee8f7;font-size:17px}
+.empty p{margin:5px 0;color:var(--muted)}
+.notice{padding:11px 13px;border:1px solid #e4a45a44;border-radius:12px;background:#e4a45a0b;color:#e8c89f;line-height:1.6;overflow-wrap:anywhere}
+[role="alert"]{overflow-wrap:anywhere}
+#toast{max-width:min(520px,calc(100vw - 28px));width:max-content;text-align:center;line-height:1.5;overflow-wrap:anywhere;pointer-events:none;animation:riftToastIn .2s ease-out both}
+@keyframes riftToastIn{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+#toast[hidden]{display:none!important}
+@media(max-width:560px){.rift-loading{min-height:66px;padding:18px 12px}#toast{bottom:calc(14px + env(safe-area-inset-bottom));font-size:13px;padding:10px 14px}}
+@media(prefers-reduced-motion:reduce){.rift-loading:before,.wire-loading .wire-empty-symbol{animation:none}#toast{animation:none}}
+
 </style>
 </head>
 <body>
@@ -553,7 +572,7 @@ pre,code{overflow-wrap:anywhere}
   <button class="ghost" id="homeTrending" type="button" onclick="setHomePulseMode('trending')">Trending</button>
  </div>
  <div id="homePulseDescription" class="small muted" style="margin-bottom:12px">The newest questions from the community.</div>
- <div id="homePulse" class="grid" aria-live="polite"><div class="empty">Loading community RIFTs…</div></div>
+ <div id="homePulse" class="grid" aria-live="polite"><div class="empty rift-loading" role="status" aria-live="polite">Loading community RIFTs…</div></div>
  <div class="row" style="justify-content:center;margin:18px 0 34px"><button class="ghost" onclick="show('explore')">Explore the full community ↗</button></div>
  <div class="section-title"><div><div class="eyebrow">ONE QUESTION. EVERYONE.</div><h2>Daily RIFT</h2><div class="muted">One official question. Find an answer that stands out.</div></div><button class="ghost" onclick="show('daily')">Open Daily ↗</button></div>
  <div class="dailybox"><div><span class="tag">OFFICIAL RIFT</span><h3>Think differently. Answer originally.</h3><p class="muted">A shared daily question for the whole community. Add your perspective and see what everyone else thinks.</p><button class="primary" onclick="show('daily')">Answer today's question</button></div><div class="card"><div class="eyebrow">YOUR DAILY PROMPT</div><div class="question">One question. A thousand perspectives.</div><div class="muted small">Open Daily RIFT to see the live community question.</div></div></div>
@@ -561,7 +580,7 @@ pre,code{overflow-wrap:anywhere}
 <section class="view" id="daily">
  <div class="daily-head"><div><div class="eyebrow">ONE QUESTION. EVERY DAY.</div><h1 style="font-size:clamp(38px,6vw,60px);margin:8px 0">Daily <span class="gradient">RIFT.</span></h1><p class="muted">One shared prompt. Your answer becomes an Unravel on your profile.</p></div><div class="daily-meta"><span class="tag" id="dailyDate">TODAY</span><span class="tag" id="dailyCount">COMMUNITY ANSWERS</span></div></div>
  <div class="dailybox" style="margin-top:20px"><div><span class="tag">THE DAILY QUESTION</span><div class="question" id="dailyQuestion">Loading today's RIFT…</div><p class="muted" id="dailyDescription">A fresh prompt for the whole RIFT community.</p></div><div><label for="dailyAnswer">Your Unravel</label><textarea id="dailyAnswer" class="field" maxlength="2000" placeholder="Put your answer into words…"></textarea><div class="row" style="justify-content:space-between;margin-top:10px"><span class="small muted" id="dailyCharCount">0 / 2000</span><button class="primary" id="dailySubmit" onclick="submitDaily()">Post my Unravel ↗</button></div><div id="dailyFeedback" class="answer-result" role="status"></div></div></div>
- <div class="section-title"><div><div class="eyebrow">THE COMMUNITY</div><h2>Today's Unravels</h2><p class="muted">Answers shared by the RIFT community.</p></div></div><div id="dailyUnravels"><div class="empty">Loading community answers…</div></div>
+ <div class="section-title"><div><div class="eyebrow">THE COMMUNITY</div><h2>Today's Unravels</h2><p class="muted">Answers shared by the RIFT community.</p></div></div><div id="dailyUnravels"><div class="empty rift-loading" role="status" aria-live="polite">Loading community answers…</div></div>
 </section>
 <section class="view" id="unravels">
  <div class="eyebrow">THE COMMUNITY CONVERSATION</div><h1 style="font-size:clamp(38px,6vw,60px)">Unravel <span class="gradient">together.</span></h1>
@@ -602,7 +621,7 @@ pre,code{overflow-wrap:anywhere}
   <div class="ig-search-head"><div><div class="eyebrow">COMMUNITY DIRECTORY</div><h2>Discover members</h2><p class="muted">Browse alphabetically. PACT totals stay private, so the directory never shows misleading counts.</p></div><span class="ig-search-mark">✧</span></div>
   <div class="ig-searchbar"><span aria-hidden="true">⌕</span><input id="peopleSearch" class="field" maxlength="30" placeholder="Search by name or username…" aria-label="Search people" onkeydown="if(event.key==='Enter')searchPeopleDirectory()"><button class="ghost" type="button" onclick="searchPeopleDirectory()">Search</button><button class="ghost" type="button" onclick="loadPeopleDirectory(true)">↻ Refresh</button></div>
   <div class="small muted" id="peopleDirectoryCount" style="margin-top:14px">Loading community…</div>
-  <div id="peopleDirectoryResults" class="ig-people-results" aria-live="polite"><div class="ig-search-hint">Loading RIFT members…</div></div>
+  <div id="peopleDirectoryResults" class="ig-people-results" aria-live="polite"><div class="ig-search-hint rift-loading" role="status" aria-live="polite">Loading RIFT members…</div></div>
   <div class="row" style="justify-content:center;margin-top:16px"><button class="ghost" id="peopleDirectoryMore" type="button" onclick="loadMorePeopleDirectory()" hidden>Load more members ↗</button></div>
  </div>
  <div id="publicProfile" style="margin-top:24px"></div>
@@ -612,7 +631,7 @@ pre,code{overflow-wrap:anywhere}
  <p class="muted">Keep the questions you want to return to. Your library stays on this device.</p>
  <div class="formgrid" style="margin:18px 0 12px"><input id="savedRiftSearch" class="field" type="search" placeholder="Search your saved questions…" aria-label="Search saved Rifts" oninput="renderSavedRifts()"><select id="savedRiftCategory" class="field" aria-label="Filter saved Rifts by topic" onchange="renderSavedRifts()"><option value="">Every topic</option><option>Life</option><option>Imagination</option><option>Opinions</option><option>Would You Rather</option><option>Stories</option><option>Pop Culture</option><option>Deep Thoughts</option><option>Random</option></select></div>
  <div class="section-title"><div><div class="eyebrow">YOUR COLLECTION</div><h2 id="savedRiftCount">0 saved Rifts</h2></div><button class="ghost" type="button" onclick="clearSavedRiftFilters()">Clear filters ↺</button></div>
- <div id="savedRiftsList" class="grid" aria-live="polite"><div class="empty">Loading your library…</div></div>
+ <div id="savedRiftsList" class="grid" aria-live="polite"><div class="empty rift-loading" role="status" aria-live="polite">Loading your library…</div></div>
  <p class="notice" style="margin-top:18px">Saved Rifts are private to this browser and are not visible on your public profile.</p>
 </section>
 <section class="view" id="explore">
@@ -669,7 +688,7 @@ pre,code{overflow-wrap:anywhere}
 </section>
 <section class="view" id="achievements"><div class="eyebrow">YOUR MILESTONES</div><h1>RIFT <span class="gradient">Achievements.</span></h1><p class="muted">Earn badges by creating Rifts and sharing Unravels. Every milestone is based on your real posts.</p><div id="achievementPage" class="card"><div class="empty">Sign in to see your achievements.</div></div></section>
 <section class="view" id="reputation"><div class="eyebrow">YOUR CONTRIBUTION</div><h1>RIFT <span class="gradient">Reputation.</span></h1><p class="muted">A clear view of the Rifts and Unravels you have contributed to the community.</p><div id="reputationPage" class="card"><div class="empty">Sign in to see your reputation.</div></div></section>
-<section class="view" id="leaderboard"><div class="eyebrow">THE COMMUNITY RANKINGS</div><h1>RIFT <span class="gradient">Leaderboard.</span></h1><p class="muted">Real community totals. No demo accounts, inflated counts, or made-up likes.</p><div class="row" style="justify-content:flex-end;margin:18px 0"><button class="ghost" type="button" onclick="loadLeaderboardPage()">Refresh rankings ↻</button></div><div id="leaderboardPage"><div class="empty">Loading community rankings…</div></div></section>
+<section class="view" id="leaderboard"><div class="eyebrow">THE COMMUNITY RANKINGS</div><h1>RIFT <span class="gradient">Leaderboard.</span></h1><p class="muted">Real community totals. No demo accounts, inflated counts, or made-up likes.</p><div class="row" style="justify-content:flex-end;margin:18px 0"><button class="ghost" type="button" onclick="loadLeaderboardPage()">Refresh rankings ↻</button></div><div id="leaderboardPage"><div class="empty rift-loading" role="status" aria-live="polite">Loading community rankings…</div></div></section>
 <section class="view" id="account">
  <div class="account-head"><div class="eyebrow">YOUR RIFT IDENTITY</div><h1>Your <span class="gradient">space.</span></h1><p class="muted">A profile that feels like you. Your private details stay private.</p></div>
  <div class="account-layout">
@@ -898,7 +917,7 @@ async function loadHomePulse(force=false){
  if(trending)trending.className=homePulseMode==='trending'?'primary':'ghost';
  if(desc)desc.textContent=homePulseMode==='trending'?'Popular RIFTs, ranked by community views and answers.':homePulseMode==='foryou'?'Picks shaped by the topics you have answered.':'The newest questions from the community.';
  if(!supabaseClient){box.innerHTML='<div class="empty">Connect to RIFT to see community questions here.</div>';return}
- if(force)box.innerHTML='<div class="empty">Loading community RIFTs…</div>';
+ if(force)box.innerHTML='<div class="empty rift-loading" role="status" aria-live="polite">Loading community RIFTs…</div>';
  await Promise.all([loadSharedRifts(!!force),loadSharedActivity(!!force)]);
  if(!box.isConnected)return;
  if(sharedLoadError){box.innerHTML='<div class="empty">Community RIFTs could not load. Try refreshing.</div>';return}
@@ -1039,7 +1058,7 @@ async function openWireDiscussion(story){
  let overlay=document.getElementById('wireDiscussionOverlay');
  if(!overlay){overlay=document.createElement('div');overlay.id='wireDiscussionOverlay';overlay.className='wire-discussion-overlay';overlay.addEventListener('click',e=>{if(e.target===overlay)closeWireDiscussion()});document.body.appendChild(overlay)}
  const sourceLink=story.sourceUrl?'<a class="wire-story-link" href="'+escapeHtml(story.sourceUrl)+'" target="_blank" rel="noopener noreferrer">Publisher: '+escapeHtml(story.source)+' ↗</a>':'<span class="small muted">'+escapeHtml(story.source)+'</span>';
- overlay.innerHTML='<section class="wire-discussion-panel" role="dialog" aria-modal="true" aria-labelledby="wireDiscussionTitle"><div class="wire-discussion-head"><div><div class="eyebrow">WIRE / STORY CONVERSATION</div><h2 id="wireDiscussionTitle">'+escapeHtml(story.title)+'</h2>'+sourceLink+'<p class="small muted">Question the reporting, share your interpretation, and keep the conversation going. Read the original article before drawing conclusions.</p></div><button class="ghost wire-discussion-close" type="button" onclick="closeWireDiscussion()" aria-label="Close discussion">✕</button></div><div class="wire-discussion-composer"><label class="eyebrow" for="wireDiscussionType">START THE CONVERSATION</label><select id="wireDiscussionType" class="field"><option value="question">Ask a question</option><option value="unravel">Share an Unravel</option></select><textarea id="wireDiscussionComposer" class="field" maxlength="2000" placeholder="What do you want to question or add?"></textarea><div class="row" style="justify-content:space-between;flex-wrap:wrap"><span class="small muted">Up to 2,000 characters · Be respectful.</span><button class="primary" type="button" onclick="postWireDiscussion()">Post to this story ↗</button></div></div><div class="row" style="justify-content:space-between;align-items:center"><div><div class="eyebrow">OPEN CONVERSATION</div><h3 style="margin:5px 0">Questions & Unravels</h3></div><button class="ghost" type="button" onclick="loadWireDiscussion()">↻ Refresh</button></div><div id="wireDiscussionPosts"><div class="empty">Loading the conversation…</div></div></section>';
+ overlay.innerHTML='<section class="wire-discussion-panel" role="dialog" aria-modal="true" aria-labelledby="wireDiscussionTitle"><div class="wire-discussion-head"><div><div class="eyebrow">WIRE / STORY CONVERSATION</div><h2 id="wireDiscussionTitle">'+escapeHtml(story.title)+'</h2>'+sourceLink+'<p class="small muted">Question the reporting, share your interpretation, and keep the conversation going. Read the original article before drawing conclusions.</p></div><button class="ghost wire-discussion-close" type="button" onclick="closeWireDiscussion()" aria-label="Close discussion">✕</button></div><div class="wire-discussion-composer"><label class="eyebrow" for="wireDiscussionType">START THE CONVERSATION</label><select id="wireDiscussionType" class="field"><option value="question">Ask a question</option><option value="unravel">Share an Unravel</option></select><textarea id="wireDiscussionComposer" class="field" maxlength="2000" placeholder="What do you want to question or add?"></textarea><div class="row" style="justify-content:space-between;flex-wrap:wrap"><span class="small muted">Up to 2,000 characters · Be respectful.</span><button class="primary" type="button" onclick="postWireDiscussion()">Post to this story ↗</button></div></div><div class="row" style="justify-content:space-between;align-items:center"><div><div class="eyebrow">OPEN CONVERSATION</div><h3 style="margin:5px 0">Questions & Unravels</h3></div><button class="ghost" type="button" onclick="loadWireDiscussion()">↻ Refresh</button></div><div id="wireDiscussionPosts"><div class="empty rift-loading" role="status" aria-live="polite">Loading the conversation…</div></div></section>';
  overlay.hidden=false;
  overlay.querySelector('.wire-discussion-close')?.focus();
  await loadWireDiscussion();
@@ -1058,7 +1077,7 @@ document.addEventListener('keydown',e=>{
 });
 async function loadWireDiscussion(){
  const box=document.getElementById('wireDiscussionPosts');if(!box||!activeWireStory||!supabaseClient)return;
- box.innerHTML='<div class="empty">Loading the conversation…</div>';
+ box.innerHTML='<div class="empty rift-loading" role="status" aria-live="polite">Loading the conversation…</div>';
  const {data,error}=await supabaseClient.from('wire_discussions').select('id,story_url,story_title,source_name,source_url,author_id,parent_id,body,post_type,created_at').eq('story_url',activeWireStory.url).order('created_at',{ascending:false}).limit(250);
  if(!box.isConnected)return;
  if(error){box.innerHTML='<div class="notice">This story conversation could not load. '+escapeHtml(error.message)+'</div>';return}
@@ -1115,7 +1134,7 @@ async function loadWireStories(section=activeWireSection,force=false){
  const token=++wireRequestToken;
  const status=document.getElementById('wireStatus');
  if(status&&section===activeWireSection)status.textContent='FETCHING LIVE FEEDS';
- if(section===activeWireSection)box.innerHTML='<div class="wire-empty"><span class="wire-empty-symbol">W/</span><h3>Opening the newsroom…</h3><p>Fetching the latest publisher headlines and source links.</p></div>';
+ if(section===activeWireSection)box.innerHTML='<div class="wire-empty wire-loading" role="status" aria-live="polite"><span class="wire-empty-symbol">W/</span><h3>Opening the newsroom…</h3><p>Fetching the latest publisher headlines and source links.</p></div>';
  try{
   const response=await fetch(SUPABASE_URL+'/functions/v1/rift-wire-feed?section='+encodeURIComponent(section),{method:'GET',headers:{apikey:SUPABASE_PUBLISHABLE_KEY}});
   if(!response.ok)throw new Error('News feed request failed ('+response.status+').');
@@ -1581,7 +1600,7 @@ async function loadPeopleDirectory(force=false){
 async function fetchPeopleDirectoryPage(){
  const out=document.getElementById('peopleDirectoryResults');if(!out||!supabaseClient)return;
  const request=++peopleDirectoryRequest,from=peopleDirectoryOffset,to=from+23;
- if(from===0)out.innerHTML='<div class="ig-search-hint">Loading community members…</div>';
+ if(from===0)out.innerHTML='<div class="ig-search-hint rift-loading" role="status" aria-live="polite">Loading community members…</div>';
  const query=supabaseClient.from('profiles').select('id,username,display_name,avatar_url',{count:'exact'}).order('username',{ascending:true}).order('id',{ascending:true}).range(from,to);
  const {data:profiles,error,count}=peopleDirectorySearchTerm?await query.or('username.ilike.%'+peopleDirectorySearchTerm+'%,display_name.ilike.%'+peopleDirectorySearchTerm+'%'):await query;
  if(request!==peopleDirectoryRequest)return;
@@ -1952,7 +1971,7 @@ async function sendMessageRequest(){
 async function loadMessageCenter(){
  const box=document.getElementById('messageList');if(!box)return;
  if(!currentRiftUser){box.innerHTML='<div class="empty">Sign in with Google to use private messages.</div>';return}
- if(!box.children.length)box.innerHTML='<div class="empty">Loading messages…</div>';
+ if(!box.children.length)box.innerHTML='<div class="empty rift-loading" role="status" aria-live="polite">Loading messages…</div>';
  if(riftMessageTab==='blocked'){
   const {data,error}=await supabaseClient.from('user_blocks').select('blocked_id,created_at').eq('blocker_id',currentRiftUser.id).order('created_at',{ascending:false});
   if(error){box.textContent='Could not load blocked accounts: '+error.message;return}
@@ -2007,7 +2026,7 @@ function closeConversation(){activeConversationId=null;document.getElementById('
 async function loadConversationMessages(){
  const box=document.getElementById('conversationMessages'),requestId=activeConversationId;
  if(!requestId||!currentRiftUser||!box)return;
- if(!box.children.length)box.innerHTML='<div class="empty">Loading conversation…</div>';
+ if(!box.children.length)box.innerHTML='<div class="empty rift-loading" role="status" aria-live="polite">Loading conversation…</div>';
  const wasNearBottom=box.scrollHeight-box.scrollTop-box.clientHeight<100;
  const [{data:request,error:requestError},{data,error}]=await Promise.all([
   supabaseClient.from('message_requests').select('sender_id,initial_message,created_at,status').eq('id',requestId).maybeSingle(),
@@ -2170,7 +2189,7 @@ function renderRiftCommentThread(cm,children,userMap,depth=0){
 window.loadRiftComments=async function(riftId){
  const box=document.getElementById('riftComments');if(!box||!supabaseClient)return;
  const token=++riftCommentsLoadToken;
- box.innerHTML='<div class="section-title"><div><div class="eyebrow">COMMUNITY CONVERSATION</div><h2>Replies</h2></div></div><div class="empty">Loading replies…</div>';
+ box.innerHTML='<div class="section-title"><div><div class="eyebrow">COMMUNITY CONVERSATION</div><h2>Replies</h2></div></div><div class="empty rift-loading" role="status" aria-live="polite">Loading replies…</div>';
  const {data:rows,error}=await supabaseClient.from('rift_comments').select('id,rift_id,author_id,body,parent_comment_id,created_at').eq('rift_id',riftId).order('created_at',{ascending:true}).limit(500);
  if(token!==riftCommentsLoadToken||!box.isConnected)return;
  if(error){box.innerHTML='<div class="notice">Replies could not load. Please try again. <button class="ghost" onclick="loadRiftComments(\''+riftId+'\')">Retry</button></div>';console.warn('RIFT comments load:',error);return}
@@ -2301,7 +2320,7 @@ async function loadUnravelFeed(reset=true){
  const box=document.getElementById('unravelFeedList');if(!box||!supabaseClient)return;
  if(unravelFeedBusy){if(reset)unravelFeedRefreshQueued=true;return;}
  unravelFeedBusy=true;
- if(reset){unravelFeedOffset=0;unravelFeedRows=[];unravelFeedHasMore=false;box.innerHTML='<div class="empty">Loading community Unravels…</div>'}
+ if(reset){unravelFeedOffset=0;unravelFeedRows=[];unravelFeedHasMore=false;box.innerHTML='<div class="empty rift-loading" role="status" aria-live="polite">Loading community Unravels…</div>'}
  try{
   await loadSharedRifts();
   const {data:rows,error}=await supabaseClient.from('unravels').select('id,rift_id,answer_text,reaction,created_at,author_id').order('created_at',{ascending:false}).range(unravelFeedOffset,unravelFeedOffset+29);
