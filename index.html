@@ -290,6 +290,12 @@ button:active,.opt:active,.social-button:active{transform:scale(.975)}
 #riftQuickJumpLauncher kbd{padding:2px 6px;border:1px solid #ffffff2b;border-radius:5px;color:#c8b6e8;font-size:10px}
 @media(max-width:760px){#riftQuickJumpLauncher{left:12px;bottom:12px;padding:10px 12px}}
 @media(prefers-reduced-motion:reduce){#riftQuickJumpLauncher{backdrop-filter:none}}
+/* RIFT NETWORK STATUS */
+#riftNetworkStatus{position:fixed;right:18px;bottom:18px;z-index:18;display:flex;align-items:center;gap:8px;padding:9px 13px;border:1px solid #d6a45b88;border-radius:999px;background:#21180fed;color:#ffe2b0;box-shadow:0 10px 30px #0008;font-size:11px;font-weight:750;backdrop-filter:blur(12px)}
+#riftNetworkStatus[hidden]{display:none!important}
+#riftNetworkStatus .rift-network-dot{width:7px;height:7px;border-radius:50%;background:#f0b45e;box-shadow:0 0 10px #f0b45e99}
+@media(max-width:760px){#riftNetworkStatus{right:12px;bottom:12px}}
+@media(prefers-reduced-motion:reduce){#riftNetworkStatus{backdrop-filter:none}}
 /* RIFT QUICK JUMP — searchable app-wide command palette */
 #riftCommandOverlay{position:fixed;inset:0;z-index:12000;display:flex;align-items:flex-start;justify-content:center;padding: min(14vh,110px) 16px 20px;background:#05040bdc;backdrop-filter:blur(12px)}
 #riftCommandOverlay[hidden]{display:none!important}
@@ -517,6 +523,7 @@ button:active,.opt:active,.social-button:active{transform:scale(.975)}
 <div class="footer"><span>✧ RIFT</span><span>Questions worth answering.</span></div>
 </div>
 <button id="riftQuickJumpLauncher" type="button" aria-label="Open Quick Jump, keyboard shortcut slash"><span aria-hidden="true">⌕</span> Quick Jump <kbd>/</kbd></button>
+<div id="riftNetworkStatus" role="status" aria-live="polite" hidden><span class="rift-network-dot" aria-hidden="true"></span><span>Offline · changes may not sync</span></div>
 <div id="riftCommandOverlay" hidden>
  <section class="rift-command-panel" role="dialog" aria-modal="true" aria-labelledby="riftCommandTitle">
   <div class="rift-command-search"><span aria-hidden="true">⌕</span><input id="riftCommandInput" class="field" type="search" autocomplete="off" placeholder="Jump to a page or find something…" aria-label="Search RIFT commands"><button class="ghost" id="riftCommandClose" type="button" aria-label="Close quick jump">✕</button></div>
@@ -2202,6 +2209,22 @@ window.show=function(name){oldShow(name);if(name==='messages')loadMessageCenter(
    e.preventDefault();open();
   }
  });
+})();
+
+/* ============ RIFT NETWORK STATUS ============ */
+(function(){
+ const indicator=document.getElementById('riftNetworkStatus');
+ if(!indicator)return;
+ function syncNetworkStatus(){
+  const offline=!navigator.onLine;
+  indicator.hidden=!offline;
+  if(offline)indicator.querySelector('span:last-child').textContent='Offline · changes may not sync';
+  else if(window.__riftWasOffline){if(typeof toast==='function')toast('Connection restored. You’re back online.')}
+  window.__riftWasOffline=offline;
+ }
+ window.addEventListener('online',syncNetworkStatus);
+ window.addEventListener('offline',syncNetworkStatus);
+ syncNetworkStatus();
 })();
 
 /* RIFT PWA bootstrap and install experience */
