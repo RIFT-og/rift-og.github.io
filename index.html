@@ -313,6 +313,13 @@ button:active,.opt:active,.social-button:active{transform:scale(.975)}
 .rift-command-footer kbd{padding:2px 6px;border:1px solid #ffffff2b;border-radius:5px;background:#ffffff09;color:#e7def6}
 @media(max-width:600px){#riftCommandOverlay{padding:8vh 9px 12px}.rift-command-panel{border-radius:15px;max-height:80vh}}
 @media(prefers-reduced-motion:reduce){#riftCommandOverlay{backdrop-filter:none}}
+/* SAVED RIFT LIBRARY */
+#savedRiftsList .card{position:relative}
+#savedRiftsList .card-foot{gap:10px}
+#savedRiftsList .save-rift-button{white-space:nowrap}
+#savedRiftCount{font-variant-numeric:tabular-nums}
+@media(max-width:900px){#savedRiftsList.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){#savedRiftsList.grid{grid-template-columns:1fr}#saved .formgrid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -332,7 +339,7 @@ button:active,.opt:active,.social-button:active{transform:scale(.975)}
 <header>
  <div class="brand"><span class="symbol"></span>RIFT</div>
  <nav class="nav" aria-label="Main navigation">
-  <button class="active" data-view="home">Home</button><button data-view="wire">WIRE</button><button data-view="daily">Daily RIFT</button><button data-view="explore">Explore</button><button data-view="unravels">Unravels</button><button data-view="people">People</button><button data-view="create">Create</button><button data-view="profile">My Profile</button><button data-view="achievements">Achievements</button><button data-view="reputation">Reputation</button><button data-view="leaderboard">Leaderboard</button><button data-view="messages">Messages</button><button data-view="account">Account</button>
+  <button class="active" data-view="home">Home</button><button data-view="wire">WIRE</button><button data-view="daily">Daily RIFT</button><button data-view="explore">Explore</button><button data-view="saved">Saved</button><button data-view="unravels">Unravels</button><button data-view="people">People</button><button data-view="create">Create</button><button data-view="profile">My Profile</button><button data-view="achievements">Achievements</button><button data-view="reputation">Reputation</button><button data-view="leaderboard">Leaderboard</button><button data-view="messages">Messages</button><button data-view="account">Account</button>
  </nav>
  <button class="primary" onclick="show('create')">Make a RIFT ↗</button>
 </header>
@@ -403,6 +410,14 @@ button:active,.opt:active,.social-button:active{transform:scale(.975)}
   <div class="row" style="justify-content:center;margin-top:16px"><button class="ghost" id="peopleDirectoryMore" type="button" onclick="loadMorePeopleDirectory()" hidden>Load more members ↗</button></div>
  </div>
  <div id="publicProfile" style="margin-top:24px"></div>
+</section>
+<section class="view" id="saved">
+ <div class="eyebrow">YOUR PERSONAL RIFT LIBRARY</div><h1 style="font-size:clamp(38px,6vw,60px)">Saved <span class="gradient">Rifts.</span></h1>
+ <p class="muted">Keep the questions you want to return to. Your library stays on this device.</p>
+ <div class="formgrid" style="margin:18px 0 12px"><input id="savedRiftSearch" class="field" type="search" placeholder="Search your saved questions…" aria-label="Search saved Rifts" oninput="renderSavedRifts()"><select id="savedRiftCategory" class="field" aria-label="Filter saved Rifts by topic" onchange="renderSavedRifts()"><option value="">Every topic</option><option>Life</option><option>Imagination</option><option>Opinions</option><option>Would You Rather</option><option>Stories</option><option>Pop Culture</option><option>Deep Thoughts</option><option>Random</option></select></div>
+ <div class="section-title"><div><div class="eyebrow">YOUR COLLECTION</div><h2 id="savedRiftCount">0 saved Rifts</h2></div><button class="ghost" type="button" onclick="clearSavedRiftFilters()">Clear filters ↺</button></div>
+ <div id="savedRiftsList" class="grid" aria-live="polite"><div class="empty">Loading your library…</div></div>
+ <p class="notice" style="margin-top:18px">Saved Rifts are private to this browser and are not visible on your public profile.</p>
 </section>
 <section class="view" id="explore">
  <div class="eyebrow">FIND YOUR NEXT RABBIT HOLE</div><h1 style="font-size:clamp(38px,6vw,60px)">Explore <span class="gradient">Rifts.</span></h1><p class="muted">Open a Rift to answer it and see how its creator reacts. Try the sample Rifts or create your own.</p>
@@ -948,6 +963,7 @@ function show(name){
  if(name==='home')loadHomePulse();
  if(name==='wire')loadWireStories(activeWireSection);
  if(name==='explore')renderExplore();
+ if(name==='saved')renderSavedRifts();
  if(name==='unravels')loadUnravelFeed();
  if(name==='people')loadPeopleDirectory();
  if(name==='profile'){if(currentRiftUser)viewRiftProfile(currentRiftUser.id,'myProfile');else document.getElementById('myProfile').innerHTML='<div class="empty">Sign in to see your profile and Unravels.</div>'}
@@ -963,10 +979,58 @@ function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':
 let toastTimer;
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>{t.style.display='none'},3200)}
 
+/* ============ Personal Saved RIFT Library ============ */
+const SAVED_RIFTS_KEY='riftSavedLibraryV1';
+function getSavedRiftEntries(){
+ try{const rows=JSON.parse(localStorage.getItem(SAVED_RIFTS_KEY)||'[]');return Array.isArray(rows)?rows.filter(x=>x&&typeof x.id==='string'&&x.rift&&typeof x.rift.q==='string'):[]}catch(error){return []}
+}
+function isSavedRift(id){return getSavedRiftEntries().some(x=>x.id===String(id))}
+function updateSavedRiftButtons(){
+ document.querySelectorAll('[data-save-rift]').forEach(button=>{
+  const saved=isSavedRift(button.dataset.saveRift);
+  button.textContent=saved?'★ Saved':'☆ Save';
+  button.setAttribute('aria-pressed',String(saved));
+  button.classList.toggle('saved',saved);
+ });
+}
+function toggleSavedRift(id){
+ const key=String(id),entries=getSavedRiftEntries(),index=entries.findIndex(x=>x.id===key);
+ if(index>=0){entries.splice(index,1);try{localStorage.setItem(SAVED_RIFTS_KEY,JSON.stringify(entries))}catch(error){toast('Could not update your saved library.');return}toast('Removed from your saved Rifts.')}
+ else{
+  const r=findRift(key);if(!r){toast('This RIFT is not available right now.');return}
+  entries.unshift({id:key,savedAt:new Date().toISOString(),rift:r});
+  try{localStorage.setItem(SAVED_RIFTS_KEY,JSON.stringify(entries))}catch(error){toast('Your browser could not save this RIFT.');return}
+  toast('Saved to your RIFT library ✦');
+ }
+ updateSavedRiftButtons();renderSavedRifts();
+ const explore=document.getElementById('exploreList');if(explore)explore.querySelectorAll('[data-save-rift]').forEach(b=>{const saved=isSavedRift(b.dataset.saveRift);b.textContent=saved?'★ Saved':'☆ Save';b.setAttribute('aria-pressed',String(saved))});
+}
+function renderSavedRifts(){
+ const root=document.getElementById('savedRiftsList');if(!root)return;
+ const entries=getSavedRiftEntries(),count=document.getElementById('savedRiftCount');
+ if(count)count.textContent=entries.length+' saved '+(entries.length===1?'RIFT':'RIFTs');
+ const query=(document.getElementById('savedRiftSearch')?.value||'').trim().toLowerCase();
+ const topic=document.getElementById('savedRiftCategory')?.value||'';
+ const filtered=entries.filter(entry=>{const r=entry.rift;return (!topic||r.topic===topic)&&(!query||[r.q,r.creator,r.topic,r.context].join(' ').toLowerCase().includes(query))}).sort((a,b)=>String(b.savedAt||'').localeCompare(String(a.savedAt||'')));
+ const markup=filtered.length?filtered.map(entry=>cardMarkup(entry.rift,false)).join(''):(entries.length?'<div class="empty" style="grid-column:1/-1">No saved RIFTs match those filters. Try another search or topic.</div>':'<div class="empty" style="grid-column:1/-1"><h3>Your library starts here.</h3><p>Save questions from Explore that you want to answer later or revisit.</p><button class="primary" type="button" onclick="show(\'explore\')">Explore RIFTs ↗</button></div>');
+ if(root.dataset.renderedMarkup!==markup){root.innerHTML=markup;root.dataset.renderedMarkup=markup}
+}
+function clearSavedRiftFilters(){
+ const search=document.getElementById('savedRiftSearch'),topic=document.getElementById('savedRiftCategory');
+ if(search)search.value='';if(topic)topic.value='';renderSavedRifts();search?.focus();
+}
+document.addEventListener('click',event=>{
+ const button=event.target.closest('[data-save-rift]');if(!button)return;
+ event.preventDefault();event.stopPropagation();toggleSavedRift(button.dataset.saveRift);
+},true);
+document.getElementById('savedRiftsList')?.addEventListener('click',event=>{
+ const card=event.target.closest('[data-open]');if(card)openRift(card.dataset.open,'saved');
+});
+
 /* ============ Cards (Explore + My Rifts) ============ */
 function cardMarkup(r,mine){
  const c=colors[r.color]||colors.violet,done=getAnswers()[r.id]!==undefined,a=activityFor(r);
- return `<article class="card rift-item card-click" data-open="${escapeHtml(r.id)}" role="button" tabindex="0" aria-label="Open Rift: ${escapeHtml(r.q)}"><div class="rift-preview" style="background:linear-gradient(145deg,${c[0]},#111019);border-color:${c[1]}" data-border="${escapeHtml(r.border||'glow')}" data-decoration="${r.decoration==='hearts'?'♡':r.decoration==='stars'?'✦':r.decoration==='orbit'?'◌':r.decoration==='minimal'?'':'✧'}"><span class="tag">${String(r.id).startsWith("s")?"CURATED SAMPLE":"COMMUNITY RIFT"}</span> <span class="tag">${escapeHtml(FORMATS[r.format])}</span> <span class="tag">${escapeHtml(r.topic||'Random')}</span><h3>${escapeHtml(r.q)}</h3><div class="small muted">BY ${escapeHtml(r.creator||'RIFT CREATOR')}</div></div><div class="card-foot"><span class="small ${done?'done':'muted'}">${done?'✓ You answered this':'Tap to answer'} · ${a.views} views · ${a.answers} answers</span><span>${mine?`<button class="ghost" data-del="${escapeHtml(r.id)}" aria-label="Delete this Rift">Delete</button> `:''}<span class="tag">Open ↗</span></span></div></article>`
+ return `<article class="card rift-item card-click" data-open="${escapeHtml(r.id)}" role="button" tabindex="0" aria-label="Open Rift: ${escapeHtml(r.q)}"><div class="rift-preview" style="background:linear-gradient(145deg,${c[0]},#111019);border-color:${c[1]}" data-border="${escapeHtml(r.border||'glow')}" data-decoration="${r.decoration==='hearts'?'♡':r.decoration==='stars'?'✦':r.decoration==='orbit'?'◌':r.decoration==='minimal'?'':'✧'}"><span class="tag">${String(r.id).startsWith("s")?"CURATED SAMPLE":"COMMUNITY RIFT"}</span> <span class="tag">${escapeHtml(FORMATS[r.format])}</span> <span class="tag">${escapeHtml(r.topic||'Random')}</span><h3>${escapeHtml(r.q)}</h3><div class="small muted">BY ${escapeHtml(r.creator||'RIFT CREATOR')}</div></div><div class="card-foot"><span class="small ${done?'done':'muted'}">${done?'✓ You answered this':'Tap to answer'} · ${a.views} views · ${a.answers} answers</span><span>${mine?`<button class="ghost" data-del="${escapeHtml(r.id)}" aria-label="Delete this Rift">Delete</button> `:''}<button type="button" class="ghost save-rift-button" data-save-rift="${escapeHtml(r.id)}" aria-pressed="${isSavedRift(r.id)}">${isSavedRift(r.id)?'★ Saved':'☆ Save'}</button> <span class="tag">Open ↗</span></span></div></article>`
 }
 function clearExploreFilters(){
  const search=document.getElementById('riftSearch'),category=document.getElementById('riftCategory');
@@ -1070,7 +1134,7 @@ function openRift(id,from){
  riftBack=from||'explore';if(sharedRifts.some(x=>x.id===String(id)))trackActivity(String(id),'view');
  const c=colors[r.color]||colors.violet,saved=getAnswers()[r.id];
  currentRiftDetailId=String(r.id);
- document.getElementById('riftView').innerHTML=`<div class="rift-big"><div class="rift-preview" style="background:linear-gradient(145deg,${c[0]},#111019);border-color:${c[1]}"><span class="tag">COMMUNITY RIFT</span> <span class="tag">${escapeHtml(FORMATS[r.format])}</span> <span class="tag">${escapeHtml(r.topic||'Random')}</span>${r.badge?` <span class="tag">${escapeHtml(r.badge)}</span>`:''}<h2>${escapeHtml(r.q)}</h2><div class="small muted">BY ${escapeHtml(r.creator)}</div>${r.context?`<p class="muted">${escapeHtml(r.context)}</p>`:''}<div id="playArea" style="margin-top:16px">${playMarkup(r,false)}</div><div class="small muted" style="margin-top:14px">Your answer is an Unravel. Published answers appear on your profile.</div></div><div id="riftUnravels" style="margin-top:24px"></div></div>`;
+ document.getElementById('riftView').innerHTML=`<div class="rift-big"><div class="rift-preview" style="background:linear-gradient(145deg,${c[0]},#111019);border-color:${c[1]}"><span class="tag">COMMUNITY RIFT</span> <span class="tag">${escapeHtml(FORMATS[r.format])}</span> <span class="tag">${escapeHtml(r.topic||'Random')}</span>${r.badge?` <span class="tag">${escapeHtml(r.badge)}</span>`:''}<h2>${escapeHtml(r.q)}</h2><div class="small muted">BY ${escapeHtml(r.creator)}</div>${r.context?`<p class="muted">${escapeHtml(r.context)}</p>`:''}<div class="social-actions" style="margin:14px 0"><button type="button" class="social-button" data-save-rift="${escapeHtml(r.id)}" aria-pressed="${isSavedRift(r.id)}">${isSavedRift(r.id)?'★ Saved':'☆ Save to library'}</button></div><div id="playArea" style="margin-top:16px">${playMarkup(r,false)}</div><div class="small muted" style="margin-top:14px">Your answer is an Unravel. Published answers appear on your profile.</div></div><div id="riftUnravels" style="margin-top:24px"></div></div>`;
  wirePlay(document.getElementById('playArea'),r,false,saved);loadRiftUnravels(r.id);show('rift');
 }
 let riftUnravelsLoadToken=0,currentRiftDetailId='';
@@ -2141,6 +2205,7 @@ window.show=function(name){oldShow(name);if(name==='messages')loadMessageCenter(
   ['WIRE','wire','News, stories and FAX','wire'],
   ['Daily RIFT','daily','Today’s shared question','daily'],
   ['Explore RIFTs','explore','Browse questions and topics','explore'],
+  ['Saved RIFTs','saved','Your private library of saved questions','saved'],
   ['Unravels','unravels','Browse community answers','unravels'],
   ['People','people','Find members and profiles','people'],
   ['Create a RIFT','create','Build and preview a question','create'],
