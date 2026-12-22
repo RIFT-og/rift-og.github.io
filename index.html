@@ -444,6 +444,78 @@ pre,code{overflow-wrap:anywhere}
  .card,.unravel-card,.ig-person,.profile-rift,.rift-preview,.dailybox,.ig-discover,.public-profile-card,
  button,.ghost,.primary,.social-button,.opt{transition:none!important}
 }
+
+/* RIFT RESPONSIVE QA PASS — resilient layouts and touch ergonomics */
+:where(.creator-v3,.creator-layout,.account-layout,.messages-shell,.wire-feed-layout,.dailybox,.formgrid,.leaderboard-grid,.identity-stats,.achievement-summary){min-width:0}
+:where(.creator-v3,.creator-layout,.account-layout,.messages-shell,.wire-feed-layout,.dailybox,.formgrid,.leaderboard-grid)>*{min-width:0}
+:where(.card,.ig-person,.user-result,.message-row,.leaderboard-entry,.wire-story-card,.wire-discussion-panel,.profile-showcase){overflow-wrap:anywhere}
+:where(.ig-person-info,.leaderboard-person,.showcase-post,.showcase-rift,.showcase-unravel){min-width:0}
+:where(.field,input,textarea,select){max-width:100%;min-width:0}
+:where(textarea){overflow-wrap:anywhere}
+:where(.wire-story-actions,.identity-actions,.creator-submit,.section-title,.wire-panel-head){min-width:0;flex-wrap:wrap}
+:where(.profile-tabs,.messages-tabs,.wire-tabs){min-width:0}
+:where(.profile-tabs,.messages-tabs){overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:thin}
+:where(.profile-tabs button,.messages-tabs button){flex:0 0 auto;white-space:nowrap}
+:where(.conversation-messages,.messages-sidebar #messageList,.wire-discussion-panel){overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+:where(.wire-discussion-overlay,#riftCommandOverlay){padding-bottom:max(12px,env(safe-area-inset-bottom))}
+:where(.primary,.ghost,.wire-discuss-button,.message-tab,.profile-tabs button,.messages-tabs button){min-height:38px}
+@media(max-width:900px){
+ .account-layout{grid-template-columns:minmax(0,1fr)}
+ .account-side{position:static}
+ .wire-feed-layout{grid-template-columns:minmax(0,1fr)}
+ .wire-side{position:static}
+ .leaderboard-grid{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:760px){
+ main{min-width:0}
+ .creator-v3,.creator-layout,.account-layout,.messages-shell,.wire-feed-layout{grid-template-columns:minmax(0,1fr)}
+ .creator-preview,.preview-live{position:static}
+ .messages-shell{overflow:visible}
+ .messages-sidebar,.messages-chat{min-width:0}
+ .messages-chat #conversationPanel{min-height:420px}
+ .messages-chat .conversation-messages{padding:15px}
+ .wire-hero{align-items:flex-start;flex-direction:column}
+ .wire-mark{align-self:flex-end;margin-top:-15px}
+ .wire-tabs{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+ .wire-tab{min-width:0;padding:13px 11px;min-height:90px}
+ .wire-tab strong{font-size:18px}
+ .identity-name-row{flex-wrap:wrap}
+ .identity-actions{justify-content:flex-start}
+ .achievement-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:560px){
+ .wire-tabs{grid-template-columns:minmax(0,1fr)}
+ .wire-tab{min-height:72px}
+ .wire-tab strong{font-size:20px}
+ .wire-discussion-head{align-items:flex-start}
+ .wire-discussion-head h2{overflow-wrap:anywhere}
+ .identity-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .profile-tabs{flex-wrap:nowrap}
+ .ig-search-head{align-items:flex-start}
+ .ig-searchbar{min-width:0}
+ .ig-searchbar .field{width:100%}
+ .ig-person{min-width:0}
+ .message-bubble{max-width:92%}
+ .messages-chat #conversationPanel{min-height:360px}
+ .messages-chat .conversation-messages{padding:12px}
+ .pwa-install-prompt{right:10px;bottom:calc(10px + env(safe-area-inset-bottom));gap:8px;padding:11px}
+ .pwa-install-copy span{font-size:11px}
+}
+@media(max-width:380px){
+ .shell{width:calc(100% - 18px)}
+ header>.brand{font-size:18px}
+ header>.primary{font-size:11px;padding:8px 9px}
+ .hero h1{font-size:clamp(40px,13vw,50px)}
+ .identity-main{padding-inline:12px}
+ .identity-seal{white-space:normal}
+ .achievement-summary>div{padding:12px}
+ .wire-discussion-panel{padding:14px}
+ .ig-searchbar button{font-size:11px;padding:9px}
+}
+@media(hover:none){
+ .wire-story-card:hover,.profile-rift:hover,.showcase-rift:hover{transform:none}
+}
+
 </style>
 </head>
 <body>
