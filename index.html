@@ -248,6 +248,9 @@ button:active,.opt:active,.social-button:active{transform:scale(.975)}
 
 /* RIFT WIRE */
 .wire-story-list{display:grid;gap:13px}.wire-story-card{padding:19px 20px;border:1px solid #ffffff16;border-radius:17px;background:linear-gradient(145deg,#191724,#111018);transition:border-color .2s,transform .2s}.wire-story-card:hover{border-color:#a78bfa66;transform:translateY(-2px)}.wire-story-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;color:var(--muted);font-size:11px;letter-spacing:.02em}.wire-source{color:#d4c2ff;font-weight:700}.wire-story-card h3{font-size:clamp(18px,2vw,22px);line-height:1.3;margin:12px 0 8px;letter-spacing:-.025em}.wire-story-card p{font-size:13px;line-height:1.7;color:var(--muted);margin:0 0 14px}.wire-story-actions{display:flex;justify-content:space-between;align-items:center;gap:12px}.wire-story-link{font-size:12px;font-weight:700;color:#d6c6ff;text-decoration:none}.wire-story-link:hover{text-decoration:underline}.wire-feed-note{font-size:11px;color:var(--muted);line-height:1.6;margin:12px 2px}.wire-controls{align-items:center;flex-wrap:wrap}.wire-refresh{white-space:nowrap}.wire-hero{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:22px 0 30px}.wire-hero .lead{max-width:620px}.wire-mark{font-size:clamp(64px,12vw,130px);font-weight:950;letter-spacing:-.12em;color:#bda5ff22;line-height:1}.wire-mark span{color:#f0abdc55}.wire-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:12px 0 34px}.wire-tab{min-height:112px;text-align:left;padding:17px 19px;border:1px solid #ffffff17;border-radius:17px;background:linear-gradient(145deg,#191724,#101018);color:var(--text);display:flex;flex-direction:column;gap:5px}.wire-tab:hover,.wire-tab.active{border-color:#a78bfa88;background:linear-gradient(145deg,#302344,#171321);box-shadow:0 10px 35px #0003}.wire-tab strong{font-size:22px;letter-spacing:-.04em}.wire-tab small{color:var(--muted)}.wire-tab-kicker{font-size:9px;letter-spacing:.16em;color:#c7a9fa}.wire-panel-head{display:flex;align-items:end;justify-content:space-between;gap:14px;margin:24px 0 16px}.wire-panel-head h2{font-size:clamp(27px,4vw,38px);margin:5px 0}.wire-feed-layout{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:18px;align-items:start}.wire-empty{border:1px dashed #51465f;border-radius:20px;padding:34px;min-height:250px;background:radial-gradient(ellipse at 15% 0%,#a78bfa13,transparent 55%),#ffffff03}.wire-empty-symbol{font-weight:950;font-size:34px;letter-spacing:-.1em;color:#c5adff}.wire-empty h3{font-size:23px;margin:15px 0 5px}.wire-empty p{max-width:620px;color:var(--muted);line-height:1.75}.wire-side{position:sticky;top:105px}.wire-side h3{font-size:22px;line-height:1.15}.wire-side-step{display:flex;gap:12px;padding:12px 0;border-top:1px solid #ffffff12;font-size:12px;color:var(--muted)}.wire-side-step b{color:#c5adff;font-size:11px}.wire-side .ghost{margin-top:12px;padding-left:0}@media(max-width:760px){.wire-hero{padding-top:10px}.wire-mark{font-size:64px}.wire-tabs{grid-template-columns:1fr;gap:8px}.wire-tab{min-height:84px}.wire-feed-layout{grid-template-columns:1fr}.wire-side{position:static}.wire-panel-head{align-items:start;flex-direction:column}}
+
+/* WIRE story conversations */
+.wire-discuss-button{border:1px solid #a78bfa66;background:#a78bfa18;color:#e4d8ff;border-radius:10px;padding:9px 12px;font-size:12px;font-weight:750;cursor:pointer}.wire-discuss-button:hover{background:#a78bfa30;border-color:#c4b5fd}.wire-discussion-overlay{position:fixed;inset:0;z-index:10000;background:#05040bdc;backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;padding:18px}.wire-discussion-panel{width:min(860px,100%);max-height:min(88vh,900px);overflow:auto;background:linear-gradient(145deg,#191624,#0d0c13);border:1px solid #a78bfa55;border-radius:22px;padding:clamp(18px,3vw,30px);box-shadow:0 28px 100px #000a}.wire-discussion-head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}.wire-discussion-head h2{font-size:clamp(22px,4vw,34px);line-height:1.2;margin:8px 0}.wire-discussion-composer{display:grid;gap:10px;margin:22px 0;padding:16px;border:1px solid #ffffff18;border-radius:15px;background:#ffffff06}.wire-discussion-composer textarea{width:100%;min-height:92px;resize:vertical}.wire-discussion-composer select{max-width:220px}.wire-discussion-post{padding:15px 0;border-top:1px solid #ffffff15}.wire-discussion-post p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65;margin:9px 0}.wire-discussion-replies{margin:12px 0 0 14px;padding-left:15px;border-left:1px solid #a78bfa55}.wire-discussion-actions{display:flex;flex-wrap:wrap;gap:8px}.wire-discussion-actions button{font-size:11px}.wire-reply-form{margin:10px 0 0}.wire-reply-form textarea{width:100%;min-height:66px}.wire-discussion-post .tag{font-size:9px}.wire-discussion-close{flex:none}@media(max-width:600px){.wire-discussion-overlay{padding:8px}.wire-discussion-panel{max-height:94vh;border-radius:16px}.wire-discussion-replies{margin-left:5px;padding-left:10px}.wire-story-actions{align-items:flex-start;flex-direction:column}}
 </style>
 </head>
 <body>
@@ -724,8 +727,77 @@ function renderWireStories(payload){
   const title=escapeHtml(story.title||'Untitled story');
   const summary=escapeHtml(story.summary||'Open the original report for the full story.');
   const url=/^https:\/\//i.test(story.url||'')?story.url:'#';
-  return '<article class="wire-story-card"><div class="wire-story-meta"><a class="wire-source" href="'+escapeHtml(sourceUrl)+'" target="_blank" rel="noopener noreferrer">'+source+'</a><span>·</span><time>'+escapeHtml(wireTime(story.publishedAt))+'</time></div><h3>'+title+'</h3><p>'+summary+'</p><div class="wire-story-actions"><a class="wire-story-link" href="'+escapeHtml(url)+'" target="_blank" rel="noopener noreferrer">Read original story ↗</a><span class="small muted">Source-linked</span></div></article>';
+  return '<article class="wire-story-card" data-story-url="'+escapeHtml(url==='#'?'':url)+'" data-story-title="'+title+'" data-story-source="'+source+'" data-source-url="'+escapeHtml(sourceUrl==='#'?'':sourceUrl)+'"><div class="wire-story-meta"><a class="wire-source" href="'+escapeHtml(sourceUrl)+'" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">'+source+'</a><span>·</span><time>'+escapeHtml(wireTime(story.publishedAt))+'</time></div><h3>'+title+'</h3><p>'+summary+'</p><div class="wire-story-actions"><a class="wire-story-link" href="'+escapeHtml(url)+'" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">Read original story ↗</a><button class="wire-discuss-button" type="button" onclick="openWireDiscussionFromCard(this)">Question / Discuss ↗</button></div></article>';
  }).join('')+'</div><p class="wire-feed-note">Headlines and short excerpts are supplied by the publishers’ RSS feeds. Open each original link for the complete report. WIRE does not present these excerpts as independent fact-checks.</p>';
+}
+
+let activeWireStory=null;
+function openWireDiscussionFromCard(button){
+ const card=button.closest('.wire-story-card');if(!card)return;
+ const story={url:card.dataset.storyUrl,title:card.dataset.storyTitle,source:card.dataset.storySource,sourceUrl:card.dataset.sourceUrl};
+ if(!story.url)return toast('The original story link is unavailable.');
+ openWireDiscussion(story);
+}
+async function openWireDiscussion(story){
+ activeWireStory=story;
+ let overlay=document.getElementById('wireDiscussionOverlay');
+ if(!overlay){overlay=document.createElement('div');overlay.id='wireDiscussionOverlay';overlay.className='wire-discussion-overlay';overlay.addEventListener('click',e=>{if(e.target===overlay)closeWireDiscussion()});document.body.appendChild(overlay)}
+ const sourceLink=story.sourceUrl?'<a class="wire-story-link" href="'+escapeHtml(story.sourceUrl)+'" target="_blank" rel="noopener noreferrer">Publisher: '+escapeHtml(story.source)+' ↗</a>':'<span class="small muted">'+escapeHtml(story.source)+'</span>';
+ overlay.innerHTML='<section class="wire-discussion-panel" role="dialog" aria-modal="true" aria-labelledby="wireDiscussionTitle"><div class="wire-discussion-head"><div><div class="eyebrow">WIRE / STORY CONVERSATION</div><h2 id="wireDiscussionTitle">'+escapeHtml(story.title)+'</h2>'+sourceLink+'<p class="small muted">Question the reporting, share your interpretation, and keep the conversation going. Read the original article before drawing conclusions.</p></div><button class="ghost wire-discussion-close" type="button" onclick="closeWireDiscussion()" aria-label="Close discussion">✕</button></div><div class="wire-discussion-composer"><label class="eyebrow" for="wireDiscussionType">START THE CONVERSATION</label><select id="wireDiscussionType" class="field"><option value="question">Ask a question</option><option value="unravel">Share an Unravel</option></select><textarea id="wireDiscussionComposer" class="field" maxlength="2000" placeholder="What do you want to question or add?"></textarea><div class="row" style="justify-content:space-between;flex-wrap:wrap"><span class="small muted">Up to 2,000 characters · Be respectful.</span><button class="primary" type="button" onclick="postWireDiscussion()">Post to this story ↗</button></div></div><div class="row" style="justify-content:space-between;align-items:center"><div><div class="eyebrow">OPEN CONVERSATION</div><h3 style="margin:5px 0">Questions & Unravels</h3></div><button class="ghost" type="button" onclick="loadWireDiscussion()">↻ Refresh</button></div><div id="wireDiscussionPosts"><div class="empty">Loading the conversation…</div></div></section>';
+ overlay.hidden=false;
+ await loadWireDiscussion();
+}
+function closeWireDiscussion(){const overlay=document.getElementById('wireDiscussionOverlay');if(overlay)overlay.remove();activeWireStory=null}
+async function loadWireDiscussion(){
+ const box=document.getElementById('wireDiscussionPosts');if(!box||!activeWireStory||!supabaseClient)return;
+ box.innerHTML='<div class="empty">Loading the conversation…</div>';
+ const {data,error}=await supabaseClient.from('wire_discussions').select('id,story_url,story_title,source_name,source_url,author_id,parent_id,body,post_type,created_at').eq('story_url',activeWireStory.url).order('created_at',{ascending:false}).limit(250);
+ if(!box.isConnected)return;
+ if(error){box.innerHTML='<div class="notice">This story conversation could not load. '+escapeHtml(error.message)+'</div>';return}
+ const rows=(data||[]).reverse();
+ if(!rows.length){box.innerHTML='<div class="empty">No one has started this conversation yet. Ask the first question.</div>';return}
+ const ids=[...new Set(rows.map(x=>x.author_id))];
+ const {data:profiles,error:profileError}=await supabaseClient.from('profiles').select('id,username,display_name').in('id',ids);
+ if(!box.isConnected)return;
+ if(profileError){box.innerHTML='<div class="notice">Conversation authors could not be loaded.</div>';return}
+ const users=Object.fromEntries((profiles||[]).map(x=>[x.id,x]));
+ const children={};rows.forEach(x=>{const key=x.parent_id||'root';(children[key]||(children[key]=[])).push(x)});
+ const roots=children.root||[];
+ box.innerHTML=roots.length?roots.map(x=>renderWireDiscussionNode(x,children,users,0)).join(''):'<div class="empty">The latest replies are here, but their original posts are older. Refresh or start a new question.</div>';
+}
+function renderWireDiscussionNode(post,children,users,depth){
+ const user=users[post.author_id]||{},name=user.username?'@'+user.username:'RIFT member';
+ const label=post.post_type==='question'?'QUESTION':post.post_type==='unravel'?'UNRAVEL':'REPLY';
+ const own=!!(currentRiftUser&&currentRiftUser.id===post.author_id);
+ const replies=(children[post.id]||[]).map(x=>renderWireDiscussionNode(x,children,users,depth+1)).join('');
+ const replyForm='<div class="wire-reply-form" id="wire-reply-form-'+post.id+'" hidden><textarea class="field" id="wire-reply-text-'+post.id+'" maxlength="2000" placeholder="Continue this conversation…"></textarea><div class="row" style="justify-content:flex-end;margin-top:7px"><button class="primary" type="button" onclick="postWireDiscussion(\''+post.id+'\')">Reply ↗</button></div></div>';
+ const actions='<div class="wire-discussion-actions"><button class="ghost" type="button" onclick="toggleWireReplyForm(\''+post.id+'\')">Reply</button>'+(own?'<button class="ghost" type="button" onclick="deleteWireDiscussion(\''+post.id+'\')">Delete</button>':'<button class="ghost" type="button" onclick="reportWireDiscussion(\''+post.id+'\',\''+post.author_id+'\')">Report</button>')+'</div>';
+ return '<article class="wire-discussion-post" data-wire-post="'+post.id+'"><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><strong>'+escapeHtml(name)+'</strong><span class="tag">'+label+'</span><span class="small muted">'+escapeHtml(wireTime(post.created_at))+'</span></div><p>'+escapeHtml(post.body)+'</p>'+actions+replyForm+(replies?'<div class="wire-discussion-replies">'+replies+'</div>':'')+'</article>';
+}
+function toggleWireReplyForm(id){const form=document.getElementById('wire-reply-form-'+id);if(form)form.hidden=!form.hidden}
+async function postWireDiscussion(parentId=null){
+ if(!activeWireStory)return;
+ if(!currentRiftUser){toast('Sign in to join the conversation.');openWelcomeAuth('signin');return}
+ const input=parentId?document.getElementById('wire-reply-text-'+parentId):document.getElementById('wireDiscussionComposer');
+ const body=input?.value.trim()||'';if(!body)return toast('Write something first.');
+ if(body.length>2000)return toast('Posts can be up to 2,000 characters.');
+ const type=parentId?'reply':(document.getElementById('wireDiscussionType')?.value||'unravel');
+ const payload={story_url:activeWireStory.url,story_title:activeWireStory.title,source_name:activeWireStory.source,source_url:activeWireStory.sourceUrl||null,author_id:currentRiftUser.id,parent_id:parentId||null,body,post_type:type};
+ const {error}=await supabaseClient.from('wire_discussions').insert(payload);
+ if(error){riftSocialError(error,'Could not post to this story');return}
+ if(input)input.value='';
+ toast(parentId?'Reply posted.':'Your post is live in this story conversation.');
+ await loadWireDiscussion();
+}
+async function deleteWireDiscussion(id){
+ if(!currentRiftUser||!confirm('Delete this post and its replies?'))return;
+ const {error}=await supabaseClient.from('wire_discussions').delete().eq('id',id).eq('author_id',currentRiftUser.id);
+ if(error){riftSocialError(error,'Could not delete post');return}
+ toast('Post deleted.');await loadWireDiscussion();
+}
+function reportWireDiscussion(id,authorId){
+ openRiftReport('wire_discussion',id,authorId,'WIRE discussion post');
+ closeWireDiscussion();
 }
 async function loadWireStories(section=activeWireSection,force=false){
  const box=document.getElementById('wireStoryList');
