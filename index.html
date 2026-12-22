@@ -774,6 +774,7 @@ function renderWireStories(payload){
 }
 
 let activeWireStory=null;
+let activeWireTrigger=null;
 function openWireDiscussionFromCard(button){
  const card=button.closest('.wire-story-card');if(!card)return;
  const story={url:card.dataset.storyUrl,title:card.dataset.storyTitle,source:card.dataset.storySource,sourceUrl:card.dataset.sourceUrl};
@@ -781,16 +782,28 @@ function openWireDiscussionFromCard(button){
  openWireDiscussion(story);
 }
 async function openWireDiscussion(story){
+ activeWireTrigger=document.activeElement instanceof HTMLElement?document.activeElement:null;
  activeWireStory=story;
  let overlay=document.getElementById('wireDiscussionOverlay');
  if(!overlay){overlay=document.createElement('div');overlay.id='wireDiscussionOverlay';overlay.className='wire-discussion-overlay';overlay.addEventListener('click',e=>{if(e.target===overlay)closeWireDiscussion()});document.body.appendChild(overlay)}
  const sourceLink=story.sourceUrl?'<a class="wire-story-link" href="'+escapeHtml(story.sourceUrl)+'" target="_blank" rel="noopener noreferrer">Publisher: '+escapeHtml(story.source)+' ↗</a>':'<span class="small muted">'+escapeHtml(story.source)+'</span>';
  overlay.innerHTML='<section class="wire-discussion-panel" role="dialog" aria-modal="true" aria-labelledby="wireDiscussionTitle"><div class="wire-discussion-head"><div><div class="eyebrow">WIRE / STORY CONVERSATION</div><h2 id="wireDiscussionTitle">'+escapeHtml(story.title)+'</h2>'+sourceLink+'<p class="small muted">Question the reporting, share your interpretation, and keep the conversation going. Read the original article before drawing conclusions.</p></div><button class="ghost wire-discussion-close" type="button" onclick="closeWireDiscussion()" aria-label="Close discussion">✕</button></div><div class="wire-discussion-composer"><label class="eyebrow" for="wireDiscussionType">START THE CONVERSATION</label><select id="wireDiscussionType" class="field"><option value="question">Ask a question</option><option value="unravel">Share an Unravel</option></select><textarea id="wireDiscussionComposer" class="field" maxlength="2000" placeholder="What do you want to question or add?"></textarea><div class="row" style="justify-content:space-between;flex-wrap:wrap"><span class="small muted">Up to 2,000 characters · Be respectful.</span><button class="primary" type="button" onclick="postWireDiscussion()">Post to this story ↗</button></div></div><div class="row" style="justify-content:space-between;align-items:center"><div><div class="eyebrow">OPEN CONVERSATION</div><h3 style="margin:5px 0">Questions & Unravels</h3></div><button class="ghost" type="button" onclick="loadWireDiscussion()">↻ Refresh</button></div><div id="wireDiscussionPosts"><div class="empty">Loading the conversation…</div></div></section>';
  overlay.hidden=false;
+ overlay.querySelector('.wire-discussion-close')?.focus();
  await loadWireDiscussion();
 }
-function closeWireDiscussion(){const overlay=document.getElementById('wireDiscussionOverlay');if(overlay)overlay.remove();activeWireStory=null}
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.getElementById('wireDiscussionOverlay'))closeWireDiscussion()});
+function closeWireDiscussion(){const overlay=document.getElementById('wireDiscussionOverlay');if(overlay)overlay.remove();activeWireStory=null;const trigger=activeWireTrigger;activeWireTrigger=null;if(trigger?.isConnected)trigger.focus()}
+document.addEventListener('keydown',e=>{
+ const dialog=document.querySelector('#wireDiscussionOverlay [role="dialog"]');
+ if(!dialog)return;
+ if(e.key==='Escape'){e.preventDefault();closeWireDiscussion();return}
+ if(e.key!=='Tab')return;
+ const items=[...dialog.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')].filter(el=>el.getClientRects().length>0);
+ if(!items.length){e.preventDefault();dialog.focus();return}
+ const first=items[0],last=items[items.length-1];
+ if(e.shiftKey&&(document.activeElement===first||!dialog.contains(document.activeElement))){e.preventDefault();last.focus()}
+ else if(!e.shiftKey&&(document.activeElement===last||!dialog.contains(document.activeElement))){e.preventDefault();first.focus()}
+});
 async function loadWireDiscussion(){
  const box=document.getElementById('wireDiscussionPosts');if(!box||!activeWireStory||!supabaseClient)return;
  box.innerHTML='<div class="empty">Loading the conversation…</div>';
