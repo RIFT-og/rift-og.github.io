@@ -331,6 +331,7 @@ button:active,.opt:active,.social-button:active{transform:scale(.975)}
  <button class="primary" onclick="show('create')">Make a RIFT ↗</button>
 </header>
 <main id="main-content" tabindex="-1">
+<div id="riftNavigationStatus" role="status" aria-live="polite" aria-atomic="true" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0"></div>
 <section class="view active" id="home">
  <div class="hero">
   <div><div class="eyebrow">✦ YOUR SPACE. YOUR PERSPECTIVE.</div><h1>Questions<br>start <span class="gradient">RIFTs.</span></h1><p class="lead">A place to ask better questions, share your perspective, and discover how differently people think. Create a RIFT or find one worth answering.</p><div class="row"><button class="primary" onclick="show('explore')">Explore RIFTs ↗</button><button class="ghost" onclick="show('create')">Create a RIFT</button></div></div>
@@ -920,6 +921,8 @@ function show(name){
   activeViewName=name;
  }
  const activeNav=riftNavButtons.find(button=>button.dataset.view===navName);
+ const navigationStatus=document.getElementById('riftNavigationStatus');
+ if(changed&&navigationStatus)navigationStatus.textContent=(activeNav?.textContent.trim()||'RIFT')+' page';
  for(const button of riftNavButtons){
   const active=button===activeNav;
   button.classList.toggle('active',active);
