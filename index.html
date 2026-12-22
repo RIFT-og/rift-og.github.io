@@ -294,7 +294,7 @@ button:active,.opt:active,.social-button:active{transform:scale(.975)}
 <div class="shell">
 <header>
  <div class="brand"><span class="symbol"></span>RIFT</div>
- <nav class="nav">
+ <nav class="nav" aria-label="Main navigation">
   <button class="active" data-view="home">Home</button><button data-view="wire">WIRE</button><button data-view="daily">Daily RIFT</button><button data-view="explore">Explore</button><button data-view="unravels">Unravels</button><button data-view="people">People</button><button data-view="create">Create</button><button data-view="profile">My Profile</button><button data-view="achievements">Achievements</button><button data-view="reputation">Reputation</button><button data-view="leaderboard">Leaderboard</button><button data-view="messages">Messages</button><button data-view="account">Account</button>
  </nav>
  <button class="primary" onclick="show('create')">Make a RIFT ↗</button>
@@ -865,13 +865,21 @@ function show(name){
   for(const panel of riftViewPanels)panel.classList.toggle('active',panel.id===name);
   activeViewName=name;
  }
- for(const button of riftNavButtons)button.classList.toggle('active',button.dataset.view===navName);
- // Keep the selected destination visible when navigation is horizontally scrollable.
  const activeNav=riftNavButtons.find(button=>button.dataset.view===navName);
+ for(const button of riftNavButtons){
+  const active=button===activeNav;
+  button.classList.toggle('active',active);
+  if(active)button.setAttribute('aria-current','page');
+  else button.removeAttribute('aria-current');
+ }
+ // Center the active destination accurately inside the horizontal mobile nav.
  const navScroller=activeNav&&activeNav.parentElement;
  if(activeNav&&navScroller&&navScroller.scrollWidth>navScroller.clientWidth){
-  const target=activeNav.offsetLeft-navScroller.offsetLeft-(navScroller.clientWidth-activeNav.clientWidth)/2;
-  navScroller.scrollTo({left:Math.max(0,target),behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+  const navRect=navScroller.getBoundingClientRect();
+  const buttonRect=activeNav.getBoundingClientRect();
+  const target=navScroller.scrollLeft+buttonRect.left-navRect.left-(navScroller.clientWidth-activeNav.clientWidth)/2;
+  const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  navScroller.scrollTo({left:Math.max(0,Math.min(target,navScroller.scrollWidth-navScroller.clientWidth)),behavior:reduceMotion?'auto':'smooth'});
  }
  if(name==='home')loadHomePulse();
  if(name==='wire')loadWireStories(activeWireSection);
