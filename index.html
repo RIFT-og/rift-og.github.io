@@ -254,6 +254,9 @@ button:active,.opt:active,.social-button:active{transform:scale(.975)}
 
 .fax-filter-wrap{display:flex;align-items:center;gap:8px}.fax-filter-wrap .field{min-width:150px;width:auto;padding:9px 32px 9px 11px}.wire-fact-category{display:inline-flex;align-items:center;border:1px solid #a78bfa55;background:#a78bfa17;color:#e1d5ff;border-radius:999px;padding:4px 9px;font-size:10px;font-weight:800;letter-spacing:.06em}
 
+/* ACTIVE NAV QOL — reveal the current destination on compact screens */
+@media(max-width:760px){header .nav{scroll-behavior:smooth;scrollbar-gutter:stable}}
+@media(prefers-reduced-motion:reduce){header .nav{scroll-behavior:auto}}
 /* MOBILE NAV QOL — keep every section reachable without squeezing */
 @media(max-width:760px){
  header{min-width:0}
@@ -863,6 +866,13 @@ function show(name){
   activeViewName=name;
  }
  for(const button of riftNavButtons)button.classList.toggle('active',button.dataset.view===navName);
+ // Keep the selected destination visible when navigation is horizontally scrollable.
+ const activeNav=riftNavButtons.find(button=>button.dataset.view===navName);
+ const navScroller=activeNav&&activeNav.parentElement;
+ if(activeNav&&navScroller&&navScroller.scrollWidth>navScroller.clientWidth){
+  const target=activeNav.offsetLeft-navScroller.offsetLeft-(navScroller.clientWidth-activeNav.clientWidth)/2;
+  navScroller.scrollTo({left:Math.max(0,target),behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+ }
  if(name==='home')loadHomePulse();
  if(name==='wire')loadWireStories(activeWireSection);
  if(name==='explore')renderExplore();
